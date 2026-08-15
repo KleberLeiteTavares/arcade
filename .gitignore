@@ -1,0 +1,15 @@
+# Build
+build/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+
+# Generated binaries
+*.o
+*.elf
+*.bin
+*.out
+
+# Executable
+Arcade
