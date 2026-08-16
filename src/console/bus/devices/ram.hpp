@@ -1,6 +1,8 @@
 #pragma once
 
-#include "emulator/bus.hpp"
+#include "console/bus/busResult.hpp"
+#include "console/bus/device.hpp"
+
 #include <cstdint>
 #include <vector>
 
@@ -23,6 +25,7 @@ public:
     BusResult<uint32_t> read32(uint32_t offset) override;
     BusStatus write32(uint32_t offset, uint32_t value) override;
 
-    void reset() override;
     uint64_t size() override;
+    
+    void reset() override;
 };

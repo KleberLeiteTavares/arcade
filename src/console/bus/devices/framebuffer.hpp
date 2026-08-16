@@ -1,19 +1,21 @@
 #pragma once
 
-#include "emulator/bus.hpp"
+#include "console/bus/device.hpp"
+#include "console/bus/busResult.hpp"
+
 #include <cstdint>
 #include <vector>
 
-class DisplayBuffer : public Device
+class Framebuffer : public Device
 {
 private:
-    std::vector<uint32_t> data;
+    std::vector<uint32_t> buffer;
     uint32_t w;
     uint32_t h;
 
 public:
-    explicit DisplayBuffer(uint32_t width, uint32_t height)
-        : data(width * height, 0),
+    explicit Framebuffer(uint32_t width, uint32_t height)
+        :   buffer(width * height, 0),
             w(width),
             h(height)
     {}
@@ -27,7 +29,7 @@ public:
     BusResult<uint32_t> read32(uint32_t offset) override;
     BusStatus write32(uint32_t offset, uint32_t value) override;
 
-    uint32_t* framebuffer();
+    uint32_t* data();
 
     void reset() override;
     uint64_t size() override;

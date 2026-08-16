@@ -6,11 +6,6 @@
 _start:
     li sp, 0x00010000
 
-    li t0, 0x12345678
-    li t1, 0xDEADBEEF
-
-    ebreak
-
     li a0, 5
     li a1, 251
     li a2, 7

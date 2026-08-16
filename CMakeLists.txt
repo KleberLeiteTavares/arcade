@@ -8,11 +8,13 @@ find_package(SDL2 REQUIRED)
 
 add_executable(Arcade
     src/main.cpp
-    src/emulator/cpu.cpp
-    src/emulator/bus.cpp
-    src/emulator/display.cpp
-    src/emulator/devices/displaybuffer.cpp
-    src/emulator/devices/ram.cpp
+    src/console/bootstrap/bootstrap.cpp
+    src/console/cpu/cpu.cpp
+    src/console/bus/bus.cpp
+    src/console/bus/devices/framebuffer.cpp
+    src/console/bus/devices/ram.cpp
+    src/console/display/display.cpp
+    src/console/console.cpp
 )
 
 target_include_directories(Arcade PRIVATE
@@ -28,8 +30,8 @@ add_custom_command(
         -mabi=ilp32
         -nostdlib
         -ffreestanding
-        -T ${CMAKE_SOURCE_DIR}/console/linker.ld
-        ${CMAKE_SOURCE_DIR}/console/start.s
+        -T ${CMAKE_SOURCE_DIR}/src/firmware/linker.ld
+        ${CMAKE_SOURCE_DIR}/src/firmware/start.s
         -o ${CMAKE_BINARY_DIR}/console.elf
 
     COMMAND riscv64-elf-objcopy
@@ -38,8 +40,8 @@ add_custom_command(
         ${CMAKE_BINARY_DIR}/console.bin
 
     DEPENDS
-        ${CMAKE_SOURCE_DIR}/console/start.s
-        ${CMAKE_SOURCE_DIR}/console/linker.ld
+        ${CMAKE_SOURCE_DIR}/src/firmware/start.s
+        ${CMAKE_SOURCE_DIR}/src/firmware/linker.ld
 )
 
 add_custom_target(console ALL
