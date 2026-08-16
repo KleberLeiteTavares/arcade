@@ -30,8 +30,8 @@ add_custom_command(
         -mabi=ilp32
         -nostdlib
         -ffreestanding
-        -T ${CMAKE_SOURCE_DIR}/console/linker.ld
-        ${CMAKE_SOURCE_DIR}/console/start.s
+        -T ${CMAKE_SOURCE_DIR}/src/firmware/linker.ld
+        ${CMAKE_SOURCE_DIR}/src/firmware/start.s
         -o ${CMAKE_BINARY_DIR}/console.elf
 
     COMMAND riscv64-elf-objcopy
@@ -40,8 +40,8 @@ add_custom_command(
         ${CMAKE_BINARY_DIR}/console.bin
 
     DEPENDS
-        ${CMAKE_SOURCE_DIR}/console/start.s
-        ${CMAKE_SOURCE_DIR}/console/linker.ld
+        ${CMAKE_SOURCE_DIR}/src/firmware/start.s
+        ${CMAKE_SOURCE_DIR}/src/firmware/linker.ld
 )
 
 add_custom_target(console ALL
