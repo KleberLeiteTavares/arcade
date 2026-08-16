@@ -8,11 +8,13 @@ find_package(SDL2 REQUIRED)
 
 add_executable(Arcade
     src/main.cpp
-    src/emulator/cpu.cpp
-    src/emulator/bus.cpp
-    src/emulator/display.cpp
-    src/emulator/devices/displaybuffer.cpp
-    src/emulator/devices/ram.cpp
+    src/console/bootstrap/bootstrap.cpp
+    src/console/cpu/cpu.cpp
+    src/console/bus/bus.cpp
+    src/console/bus/devices/framebuffer.cpp
+    src/console/bus/devices/ram.cpp
+    src/console/display/display.cpp
+    src/console/console.cpp
 )
 
 target_include_directories(Arcade PRIVATE

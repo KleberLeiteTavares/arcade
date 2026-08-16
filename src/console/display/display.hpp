@@ -1,22 +1,27 @@
 #pragma once
 
-#include "emulator/devices/displaybuffer.hpp"
 #include <SDL2/SDL.h>
+
+#include "console/bus/devices/framebuffer.hpp"
+
 #include <cstdint>
 #include <vector>
 
 class Display
 {
 private:
-    DisplayBuffer* framebuffer;
+    Framebuffer* framebuffer;
     SDL_Renderer* renderer;
     SDL_Texture* texture;
+    uint32_t m_frameHz;
 
 public:
     explicit Display(
-        DisplayBuffer* framebuffer,
+        uint32_t frameHz,
+        Framebuffer* framebuffer,
         SDL_Renderer* renderer
-    ) : framebuffer(framebuffer),
+    ) : m_frameHz(frameHz),
+        framebuffer(framebuffer),
         renderer(renderer),
         texture(SDL_CreateTexture(
             renderer,
@@ -25,9 +30,13 @@ public:
             framebuffer->width(),
             framebuffer->height()
         ))
-    {
-    }
+    {}
 
     void present();
+
     void reset();
+
+    uint32_t frameHz();
+    uint32_t width();
+    uint32_t height();
 };

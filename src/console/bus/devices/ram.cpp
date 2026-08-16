@@ -1,4 +1,7 @@
-#include "emulator/devices/ram.hpp"
+#include "console/bus/devices/ram.hpp"
+
+#include "console/bus/busResult.hpp"
+
 #include <cstdint>
 #include <vector>
 #include <cstring>
@@ -55,12 +58,12 @@ BusStatus RAM::write32(uint32_t offset, uint32_t value)
     return BusStatus::OK;
 }
 
-void RAM::reset()
-{
-    std::fill(data.begin(), data.end(), 0);
-}
-
 uint64_t RAM::size()
 {
     return data.size() * sizeof(uint8_t);
+}
+
+void RAM::reset()
+{
+    std::fill(data.begin(), data.end(), 0);
 }

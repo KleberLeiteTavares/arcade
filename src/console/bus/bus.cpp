@@ -1,7 +1,20 @@
-#include "emulator/bus.hpp"
+#include "console/bus/bus.hpp"
+
 #include <cstdint>
 #include <vector>
+
 #include <stdexcept>
+
+DeviceMapping* Bus::find_device(uint32_t address)
+{
+    for(DeviceMapping& mapping : devices)
+    {
+        if(address >= mapping.base && address - mapping.base < mapping.size)
+            return &mapping;
+    }
+
+    return nullptr;
+}
 
 void Bus::map(uint32_t base, uint32_t size, Device* device)
 {
@@ -27,20 +40,6 @@ void Bus::map(uint32_t base, uint32_t size, Device* device)
         size,
         device
     });
-}
-
-DeviceMapping* Bus::find_device(uint32_t address)
-{
-    for(DeviceMapping& mapping : devices)
-    {
-        if(address >= mapping.base &&
-           address - mapping.base < mapping.size)
-        {
-            return &mapping;
-        }
-    }
-
-    return nullptr;
 }
 
 BusResult<uint8_t> Bus::read8(uint32_t address)

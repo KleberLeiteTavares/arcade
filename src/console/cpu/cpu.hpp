@@ -1,17 +1,14 @@
 #pragma once
 
-#include "emulator/bus.hpp"
+#include "console/bus/bus.hpp"
+
 #include <vector>
 #include <cstdint>
 
 class CPU
 {
     private:
-        uint32_t regs[32];
-        std::vector<uint32_t> code;
-        uint32_t pc = 0;
         static constexpr uint32_t FATAL_HANDLER = 0x80000000;
-        Bus& bus;
 
         enum class OpcodeType : uint8_t
         {
@@ -26,6 +23,14 @@ class CPU
             AUIPC   = 0b0010111,
             SYSTEM  = 0b1110011
         };
+
+        uint32_t regs[32];
+        uint32_t pc = 0;
+
+        uint32_t m_hz;
+
+        std::vector<uint32_t> code; // TODO: remove it and put on a device
+        Bus* bus;
 
         void resolve_R(uint32_t instruction);
         void resolve_I(uint32_t instruction);
@@ -44,6 +49,9 @@ class CPU
         void debug_dump();
 
     public:
-        CPU(Bus& bus, std::vector<uint32_t> code);
+        CPU(uint32_t hz, Bus* bus, std::vector<uint32_t> code);
+
         void step();
+
+        uint32_t hz();
 };
