@@ -2,22 +2,37 @@
 
 #include <SDL2/SDL.h>
 
+#include "console/memory/memory.hpp"
+
 #include <cstdint>
 #include <vector>
 #include <cstring>
 
-void Display::reset()
-{
-    framebuffer->reset();
-}
+Display::Display(
+    DisplayStats stats,
+    Memory* memory,
+    MemorySection framebufferMemorySection,
+    SDL_Renderer* renderer
+) : m_stats(stats),
+    memory(memory),
+    renderer(renderer),
+    framebufferMemorySection(framebufferMemorySection),
+    texture(SDL_CreateTexture(
+        renderer,
+        SDL_PIXELFORMAT_RGB888,
+        SDL_TEXTUREACCESS_STREAMING,
+        stats.width(),
+        stats.height()
+    ))
+{}
 
 void Display::present()
 {
     SDL_UpdateTexture(
         texture,
         nullptr,
-        framebuffer->data(),
-        framebuffer->width() * sizeof(uint32_t)
+        memory->ptr32(framebufferMemorySection.base),
+        m_stats.width() * sizeof(uint32_t)
     );
 
     SDL_RenderClear(renderer);
@@ -25,17 +40,7 @@ void Display::present()
     SDL_RenderPresent(renderer);
 }
 
-uint32_t Display::frameHz()
+DisplayStats Display::stats()
 {
-    return m_frameHz;
-}
-
-uint32_t Display::width()
-{
-    return framebuffer->width();
-}
-
-uint32_t Display::height()
-{
-    return framebuffer->height();
+    return m_stats;
 }

@@ -2,15 +2,15 @@ ENTRY(_start)
 
 MEMORY
 {
-    RAM   (rwx) : ORIGIN = 0x00000000, LENGTH = 128K
-    FATAL (rx)  : ORIGIN = 0x80000000, LENGTH = 4K
+    RAM   (rwx) : ORIGIN = 0x00000000, LENGTH = 512
+    FATAL (rx)  : ORIGIN = 0x200, LENGTH = 4K
 }
 
 SECTIONS
 {
     .text :
     {
-        KEEP(*(.text))
+        KEEP(*(.text*))
     } > RAM
 
     .rodata :
@@ -29,7 +29,7 @@ SECTIONS
         *(COMMON)
     } > RAM
 
-    .fatal 0x80000000 :
+    .fatal 0x200 :
     {
         KEEP(*(.fatal))
     } > FATAL

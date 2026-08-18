@@ -2,13 +2,11 @@
 
 #include <SDL2/SDL.h>
 
-#include "console/bus/bus.hpp"
-#include "console/bus/devices/ram.hpp"
-#include "console/bus/devices/framebuffer.hpp"
-
+#include "console/memory/memory.hpp"
 #include "console/cpu/cpu.hpp"
-
+#include "console/cpu/cpuStats.hpp"
 #include "console/display/display.hpp"
+#include "console/display/displayStats.hpp"
 
 #include <memory>
 #include <cstdint>
@@ -17,43 +15,125 @@
 #include <iomanip>
 #include <fstream>
 
-std::vector<uint32_t> load_binary(const char* filename)
+void tryLoadBinary(
+    const char* filename,
+    MemorySection memorySection,
+    Memory* memory
+)
 {
     std::ifstream file(filename, std::ios::binary | std::ios::ate);
 
     if (!file)
-        return {};
+        throw std::runtime_error("Cannot find binary file!");
 
     const std::streamsize size = file.tellg();
 
-    if (size < 0 || size % sizeof(uint32_t) != 0)
-        return {};
-
-    std::vector<uint32_t> code(size / sizeof(uint32_t));
+    if (size < 0 || size % sizeof(uint32_t) != 0 || size > memorySection.size)
+    {
+        std::cout << size << std::endl;
+        throw std::runtime_error("Invalid binary file!");
+    }
 
     file.seekg(0, std::ios::beg);
 
     file.read(
-        reinterpret_cast<char*>(code.data()),
+        reinterpret_cast<char*>(memory->ptr32(memorySection.base)),
         size
     );
 
     if (!file)
         throw std::runtime_error("Could not read binary");
-
-    return code;
 }
 
 Bootstrap::Bootstrap(
     DisplaySettings displaySettings,
-    DevicesSettings devicesSettings,
     CPUSettings cpuSettings,
     FirmwareSettings firmwareSettings
 ) : displaySettings(displaySettings),
-    devicesSettings(devicesSettings),
     cpuSettings(cpuSettings),
     firmwareSettings(firmwareSettings)
 {}
+
+void Bootstrap::setupMemory()
+{
+    uint32_t memorySize = 0x1200;
+    firmwareMemorySection = { 0, 0x1200 };
+
+    systemMemorySection = { 0, 512 };
+    memorySize += 512;
+
+    uint32_t framebufferBytesSize = displaySettings.resolutionWidth * displaySettings.resolutionHeight * 4;
+    framebufferMemorySection = { memorySize, framebufferBytesSize };
+    memorySize += framebufferBytesSize;
+
+    uint32_t gameRAMSize = 5 * 1024 * 1024;
+    gameRAMMemorySection = { memorySize, gameRAMSize };
+    memorySize += gameRAMSize;
+
+    uint32_t gameROMSize = 0x0800000;
+    gameROMMemorySection = { memorySize, gameROMSize };
+    memorySize += gameROMSize;
+
+    std::vector<MemorySection> memorySections = {
+        systemMemorySection,
+        framebufferMemorySection,
+        gameRAMMemorySection,
+        gameROMMemorySection
+    };
+    memory = std::make_unique<Memory>(memorySize, memorySections);
+
+    std::cout << "[*] Initialized memory..." << std::endl; 
+}
+
+void Bootstrap::setupDisplay()
+{
+    DisplayStats displayStats(
+        displaySettings.frameHz,
+        displaySettings.resolutionWidth,
+        displaySettings.resolutionHeight
+    );
+    display = std::make_unique<Display>(
+        displayStats,
+        memory.get(),
+        framebufferMemorySection,
+        renderer
+    );
+
+    std::cout << "\t[*] Initialized display!" << std::endl;
+}
+
+void Bootstrap::setupFirmware()
+{
+    tryLoadBinary(
+        firmwareSettings.firmwareFilename,
+        firmwareMemorySection,
+        memory.get()
+    );
+
+    std::cout << "\t[*] Loaded Firmware!" << std::endl;
+}
+
+void Bootstrap::setupROM()
+{
+    tryLoadBinary(
+        firmwareSettings.romFilename,
+        gameROMMemorySection,
+        memory.get()
+    );
+
+    std::cout << "\t[*] Loaded ROM!" << std::endl;
+}
+
+void Bootstrap::setupCPU()
+{
+    CPUStats stats(cpuSettings.hz);
+    cpu = std::make_unique<CPU>(
+        stats,
+        memory.get()
+    );
+
+    std::cout << "\t[*] Initialized cpu!" << std::endl;
+}
 
 Console Bootstrap::setup()
 {
@@ -70,68 +150,35 @@ Console Bootstrap::setup()
         displaySettings.screenHeight,
         0
     );
+    if (!window)
+        throw std::runtime_error(SDL_GetError());
 
     renderer = SDL_CreateRenderer(
         window,
         -1,
         SDL_RENDERER_ACCELERATED
     );
+    if (!renderer)
+        throw std::runtime_error(SDL_GetError());
 
     std::cout << "[*] SDL2 initialized!" << std::endl;
 
 
     // Console
     std::cout << "[-] Initializing Console..." << std::endl;
-
-    // Display
-    framebuffer = std::make_unique<Framebuffer>(
-        displaySettings.resolutionWidth,
-        displaySettings.resolutionHeight
-    );
-    display = std::make_unique<Display>(
-        displaySettings.frameHz,
-        framebuffer.get(),
-        renderer
-    );
-
-    std::cout << "\t[*] Initialized diplay!" << std::endl;
-
-    // Devices
-    ram = std::make_unique<RAM>(devicesSettings.ramSize);
-    systemRAM = std::make_unique<RAM>(devicesSettings.systemRAMSize);
-
-    std::cout << "\t[*] Initialized devices!" << std::endl;
-
-    // Bus
-    bus = std::make_unique<Bus>();
-    bus->map(0, ram->size(), ram.get());
-    bus->map(ram->size(), systemRAM->size(), systemRAM.get());
-    bus->map(ram->size() + systemRAM->size(), framebuffer->size(), framebuffer.get());
-
-    std::cout << "\t[*] Initialized bus!" << std::endl;
-    
-    // Code
-    std::vector<uint32_t> code = load_binary(firmwareSettings.filename);
-
-    std::cout << "\t[*] Initialized code with size = " << code.size() << std::endl;
-
-    // CPU
-    cpu = std::make_unique<CPU>(
-        cpuSettings.hz,
-        bus.get(),
-        load_binary(firmwareSettings.filename)
-    );
-
-    std::cout << "\t[*] Initialized cpu!" << std::endl;
+    setupMemory();
+    setupDisplay();
+    setupFirmware();
+    setupROM();
+    setupCPU();    
     
     Console console(
         display.get(),
         cpu.get(),
-        bus.get()
+        memory.get()
     );
 
     std::cout << "[*] Initialized Console!" << std::endl;
-
     std::cout << std::endl << "[*] Boostrap completed!" << std::endl << std::endl;
 
     return console;

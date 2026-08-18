@@ -2,7 +2,8 @@
 
 #include <SDL2/SDL.h>
 
-#include "console/bus/devices/framebuffer.hpp"
+#include "console/display/displayStats.hpp"
+#include "console/memory/memory.hpp"
 
 #include <cstdint>
 #include <vector>
@@ -10,33 +11,21 @@
 class Display
 {
 private:
-    Framebuffer* framebuffer;
+    DisplayStats m_stats;
+    Memory* memory;
+    MemorySection framebufferMemorySection;
     SDL_Renderer* renderer;
     SDL_Texture* texture;
-    uint32_t m_frameHz;
 
 public:
     explicit Display(
-        uint32_t frameHz,
-        Framebuffer* framebuffer,
+        DisplayStats stats,
+        Memory* memory,
+        MemorySection framebufferMemorySection,
         SDL_Renderer* renderer
-    ) : m_frameHz(frameHz),
-        framebuffer(framebuffer),
-        renderer(renderer),
-        texture(SDL_CreateTexture(
-            renderer,
-            SDL_PIXELFORMAT_RGB888,
-            SDL_TEXTUREACCESS_STREAMING,
-            framebuffer->width(),
-            framebuffer->height()
-        ))
-    {}
+    );
 
     void present();
 
-    void reset();
-
-    uint32_t frameHz();
-    uint32_t width();
-    uint32_t height();
+    DisplayStats stats();
 };

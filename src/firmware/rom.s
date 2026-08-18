@@ -1,11 +1,9 @@
-.equ FRAMEBUFFER, (5 * 1024 * 1024 + 4096)
-.equ WIDTH, 320
+.equ FRAMEBUFFER,   0x1400
+.equ WIDTH,         320
 
-.section .text
 .global _start
+.text
 _start:
-    li sp, 0x00010000
-
     li a0, 5
     li a1, 251
     li a2, 7
@@ -15,7 +13,6 @@ _start:
 loop:
     j loop
 
-
 # params:
 #   a0 = x0
 #   a1 = x1
@@ -23,7 +20,7 @@ loop:
 #   a3 = y1
 #   a4 = color
 draw_line:
-    addi sp, sp, -44
+    addi sp, sp, -48
     sw s0, 0(sp)
     sw s1, 4(sp)
     sw s2, 8(sp)
@@ -108,7 +105,7 @@ draw_line_while_end:
     lw s8, 32(sp)
     lw s9, 36(sp)
     lw ra, 40(sp)
-    addi sp, sp, 44
+    addi sp, sp, 48
     ret
 
 # params:
@@ -158,10 +155,3 @@ mul_end:
 mul_positive:
     mv   a0, t5
     ret
-
-.section .fatal, "ax"
-.global fatal_handler
-
-fatal_handler:
-fatal_loop:
-    j fatal_loop

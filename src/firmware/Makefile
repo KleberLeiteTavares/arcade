@@ -4,20 +4,36 @@ CC = $(CROSS)gcc
 OBJCOPY = $(CROSS)objcopy
 
 CFLAGS = -march=rv32i -mabi=ilp32 -nostdlib -ffreestanding
-LDFLAGS = -T linker.ld
 
-OBJS = start.o
+all: firmware.bin rom.bin
 
-all: console.bin
+# =========================
+# Firmware
+# =========================
 
-console.elf: $(OBJS)
-	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $^
+firmware.elf: firmware.o
+	$(CC) $(CFLAGS) -T firmware.ld -o $@ $^
 
-console.bin: console.elf
+firmware.bin: firmware.elf
 	$(OBJCOPY) -O binary $< $@
 
-%.o: %.S
+firmware.o: firmware.s
 	$(CC) $(CFLAGS) -c $< -o $@
 
+
+# =========================
+# ROM
+# =========================
+rom.elf: rom.o
+	$(CC) $(CFLAGS) -T rom.ld -o $@ $^
+
+rom.bin: rom.elf
+	$(OBJCOPY) -O binary $< $@
+
+rom.o: rom.s
+	$(CC) $(CFLAGS) -c $< -o $@
+
+
+# =========================
 clean:
-	rm -f $(OBJS) console.elf console.bin
+	rm -f *.o *.elf *.bin

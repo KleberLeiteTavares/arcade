@@ -3,10 +3,8 @@
 #include <SDL2/SDL.h>
 
 #include "console/console.hpp"
-#include "console/bus/bus.hpp"
-#include "console/bus/devices/ram.hpp"
-#include "console/bus/devices/framebuffer.hpp"
 #include "console/cpu/cpu.hpp"
+#include "console/memory/memory.hpp"
 #include "console/display/display.hpp"
 
 #include <cstdint>
@@ -22,10 +20,9 @@ struct DisplaySettings
     uint32_t screenHeight;
 };
 
-struct DevicesSettings
+struct MemorySettings
 {
-    uint32_t ramSize;
-    uint32_t systemRAMSize;
+    uint32_t size;
 };
 
 struct CPUSettings
@@ -35,35 +32,44 @@ struct CPUSettings
 
 struct FirmwareSettings
 {
-    const char* filename;
+    const char* firmwareFilename;
+    const char* romFilename;
 };
 
 class Bootstrap
 {
 private:
     DisplaySettings displaySettings;
-    DevicesSettings devicesSettings;
     CPUSettings cpuSettings;
     FirmwareSettings firmwareSettings;
 
     SDL_Renderer* renderer;
     SDL_Window* window;
 
-    std::unique_ptr<Framebuffer> framebuffer;
+    MemorySection firmwareMemorySection;
+    MemorySection gameROMMemorySection;
+    MemorySection gameRAMMemorySection;
+    MemorySection framebufferMemorySection;
+    MemorySection systemMemorySection;
+
+    std::unique_ptr<Memory> memory;
     std::unique_ptr<Display> display;
-    std::unique_ptr<RAM> ram;
-    std::unique_ptr<RAM> systemRAM;
-    std::unique_ptr<Bus> bus;
     std::unique_ptr<CPU> cpu;
 
+    void setupMemory();
+    void setupDisplay();
+    void setupFirmware();
+    void setupROM();
+    void setupCPU();
+
 public:
-    Bootstrap(
+    explicit Bootstrap(
         DisplaySettings displaySettings,
-        DevicesSettings devicesSettings,
         CPUSettings cpuSettings,
         FirmwareSettings firmwareSettings
     );
 
     Console setup();
+
     void kill();
 };

@@ -10,10 +10,8 @@ add_executable(Arcade
     src/main.cpp
     src/console/bootstrap/bootstrap.cpp
     src/console/cpu/cpu.cpp
-    src/console/bus/bus.cpp
-    src/console/bus/devices/framebuffer.cpp
-    src/console/bus/devices/ram.cpp
     src/console/display/display.cpp
+    src/console/memory/memory.cpp
     src/console/console.cpp
 )
 
@@ -21,31 +19,29 @@ target_include_directories(Arcade PRIVATE
     src
 )
 
-target_link_libraries(Arcade PRIVATE SDL2::SDL2)
-
-add_custom_command(
-    OUTPUT ${CMAKE_BINARY_DIR}/console.bin
-    COMMAND riscv64-elf-gcc
-        -march=rv32i
-        -mabi=ilp32
-        -nostdlib
-        -ffreestanding
-        -T ${CMAKE_SOURCE_DIR}/src/firmware/linker.ld
-        ${CMAKE_SOURCE_DIR}/src/firmware/start.s
-        -o ${CMAKE_BINARY_DIR}/console.elf
-
-    COMMAND riscv64-elf-objcopy
-        -O binary
-        ${CMAKE_BINARY_DIR}/console.elf
-        ${CMAKE_BINARY_DIR}/console.bin
-
-    DEPENDS
-        ${CMAKE_SOURCE_DIR}/src/firmware/start.s
-        ${CMAKE_SOURCE_DIR}/src/firmware/linker.ld
+target_link_libraries(Arcade PRIVATE
+    SDL2::SDL2
 )
 
-add_custom_target(console ALL
-    DEPENDS ${CMAKE_BINARY_DIR}/console.bin
+add_custom_target(firmware ALL
+    COMMAND ${CMAKE_MAKE_PROGRAM}
+    COMMAND ${CMAKE_COMMAND} -E copy
+        ${CMAKE_SOURCE_DIR}/src/firmware/firmware.bin
+        ${CMAKE_BINARY_DIR}/firmware.bin
+    COMMAND ${CMAKE_COMMAND} -E copy
+        ${CMAKE_SOURCE_DIR}/src/firmware/rom.bin
+        ${CMAKE_BINARY_DIR}/rom.bin
+
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/src/firmware
+
+    BYPRODUCTS
+        ${CMAKE_BINARY_DIR}/firmware.bin
+        ${CMAKE_BINARY_DIR}/rom.bin
 )
 
-add_dependencies(Arcade console)
+add_custom_target(firmclean
+    COMMAND ${CMAKE_MAKE_PROGRAM} clean
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/src/firmware
+)
+
+add_dependencies(Arcade firmware)
