@@ -7,7 +7,7 @@
 enum class MemoryAccessResult
 {
     OK,
-    ACESS_FAULT,
+    ACCESS_FAULT,
     MISS_ALIGNED
 };
 
@@ -18,10 +18,21 @@ struct MemoryReadResult
     T value;
 };
 
+enum class MemorySectionId : std::size_t
+{
+    FIRMWARE,
+    SYSTEM,
+    FRAMEBUFFER,
+    RAM,
+    ROM
+};
+
 struct MemorySection
 {
     uint32_t base;
     uint32_t size;
+
+    MemorySectionId id;
 };
 
 class Memory
@@ -53,5 +64,9 @@ public:
     MemoryAccessResult write16(uint32_t address, uint16_t value);
     MemoryAccessResult write32(uint32_t address, uint32_t value);
 
+    MemorySection& section(MemorySectionId id);
+
     uint32_t* ptr32(uint32_t address);
+
+    void dump();
 };

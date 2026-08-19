@@ -1,47 +1,124 @@
 cmake_minimum_required(VERSION 3.20)
 
-project(Arcade)
-
-set(CMAKE_CXX_STANDARD 20)
+project(Arcade LANGUAGES CXX)
 
 find_package(SDL2 REQUIRED)
 
-add_executable(Arcade
-    src/main.cpp
-    src/console/bootstrap/bootstrap.cpp
-    src/console/cpu/cpu.cpp
-    src/console/display/display.cpp
-    src/console/memory/memory.cpp
-    src/console/console.cpp
+set(SCREEN_WIDTH 640)
+set(SCREEN_HEIGHT 480)
+set(SCREEN_HZ 60)
+
+set(FB_WIDTH 320)
+set(FB_HEIGHT 240)
+
+set(FIRM_SIZE 0x1200)
+set(SYS_SIZE 512)
+set(RAM_SIZE 5242880)
+set(ROM_SIZE 0x0800000)
+
+set(FATAL_HANDLER_PC 0x200)
+set(CPU_MHZ 100)
+
+set(TRACE_SIZE 32)
+
+math(EXPR FB_PITCH "${FB_WIDTH} * 4")
+math(EXPR FB_SIZE "${FB_PITCH} * ${FB_HEIGHT}")
+
+set(SYS_START ${FIRM_SIZE})
+math(EXPR FB_START "${SYS_START} + ${SYS_SIZE}")
+math(EXPR FB_LASTPIXEL "${FB_START} + ${FB_SIZE} - 4")
+math(EXPR RAM_START "${FB_START} + ${FB_SIZE}")
+math(EXPR RAM_END "${RAM_START} + ${RAM_SIZE}")
+set(ROM_START ${RAM_END})
+math(EXPR ROM_END "${ROM_START} + ${ROM_SIZE}")
+
+
+set(FIRMWARE_PATH "${CMAKE_BINARY_DIR}/assets/firmware.bin")
+set(ROM_PATH      "${CMAKE_BINARY_DIR}/assets/rom.bin")
+
+configure_file(
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/config.hpp.in
+    ${CMAKE_CURRENT_BINARY_DIR}/generated/config.hpp
 )
 
-target_include_directories(Arcade PRIVATE
-    src
+configure_file(
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/config.inc.in
+    ${CMAKE_CURRENT_BINARY_DIR}/generated/config.inc
+)
+
+# Core
+add_library(arcade_core STATIC
+    src/core/cpu/cpu.cpp
+    src/core/display/display.cpp
+    src/core/memory/memory.cpp
+    src/core/console.cpp
+)
+
+target_include_directories(arcade_core PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_BINARY_DIR}/generated
+)
+
+# Bootstrap
+add_library(arcade_bootstrap STATIC
+    src/bootstrap/bootstrap.cpp
+)
+target_include_directories(arcade_bootstrap PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_BINARY_DIR}/generated
+)
+
+# SDL integration
+add_library(arcade_sdl STATIC
+    src/sdl/sdlEnvironment.cpp
+)
+target_include_directories(arcade_sdl PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_BINARY_DIR}/generated
+)
+
+# Header-only integrations
+add_library(arcade_integrations INTERFACE)
+
+target_include_directories(arcade_integrations INTERFACE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/integrations
+)
+
+# Dependencies
+target_link_libraries(arcade_sdl PRIVATE
+    SDL2::SDL2
+    arcade_integrations
+)
+
+target_link_libraries(arcade_bootstrap PRIVATE
+    arcade_core
+    arcade_sdl
+)
+
+# Executable
+add_executable(Arcade
+    src/main.cpp
 )
 
 target_link_libraries(Arcade PRIVATE
-    SDL2::SDL2
+    arcade_bootstrap
+)
+target_include_directories(Arcade PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_BINARY_DIR}/generated
 )
 
-add_custom_target(firmware ALL
-    COMMAND ${CMAKE_MAKE_PROGRAM}
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_SOURCE_DIR}/src/firmware/firmware.bin
-        ${CMAKE_BINARY_DIR}/firmware.bin
-    COMMAND ${CMAKE_COMMAND} -E copy
-        ${CMAKE_SOURCE_DIR}/src/firmware/rom.bin
-        ${CMAKE_BINARY_DIR}/rom.bin
+target_compile_features(Arcade PRIVATE cxx_std_20)
 
-    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/src/firmware
-
-    BYPRODUCTS
-        ${CMAKE_BINARY_DIR}/firmware.bin
-        ${CMAKE_BINARY_DIR}/rom.bin
+target_compile_options(Arcade PRIVATE
+    -Wall
+    -Wextra
 )
 
-add_custom_target(firmclean
-    COMMAND ${CMAKE_MAKE_PROGRAM} clean
-    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/src/firmware
+add_subdirectory(
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/firmware
 )
 
-add_dependencies(Arcade firmware)
+add_subdirectory(
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/rom
+)

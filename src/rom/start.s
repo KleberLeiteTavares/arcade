@@ -1,5 +1,4 @@
-.equ FRAMEBUFFER,   0x1400
-.equ WIDTH,         320
+.include "config.inc"
 
 .global _start
 .text
@@ -66,13 +65,13 @@ draw_line:
 
 draw_line_while:
     # draw_pixel
-    li a0, WIDTH
+    li a0, FB_WIDTH
     mv a1, s2
     jal mul
     add t0, a0, s0
     slli t0, t0, 2
-    li t1, FRAMEBUFFER
-    add t0, t0, t1              # t0 = (y_0 * WIDTH + x_0) * 4 + FRAMEBUFFER
+    li t1, FB_START
+    add t0, t0, t1              # t0 = (y_0 * FB_WIDTH + x_0) * 4 + FB_START
     sw s9, 0(t0)
     
     xor t0, s0, s2

@@ -1,0 +1,28 @@
+# CMake
+# Screen
+.equ SCREEN_WIDTH,      @SCREEN_WIDTH@
+.equ SCREEN_HEIGHT,     @SCREEN_HEIGHT@
+.equ SCREEN_HZ,         @SCREEN_HZ@
+
+# Framebuffer
+.equ FB_WIDTH,          @FB_WIDTH@
+.equ FB_HEIGHT,         @FB_HEIGHT@
+
+.equ FIRM_SIZE,         @FIRM_SIZE@
+.equ SYS_SIZE,          @SYS_SIZE@
+.equ RAM_SIZE,          @RAM_SIZE@
+.equ ROM_SIZE,          @ROM_SIZE@
+
+.equ FATAL_HANDLER_PC,  @FATAL_HANDLER_PC@
+.equ CPU_MHZ,           @CPU_MHZ@
+
+# Math
+.equ FB_PITCH,          @FB_PITCH@
+.equ FB_SIZE,           @FB_SIZE@
+.equ SYS_START,         @SYS_START@
+.equ FB_START,          @FB_START@
+.equ FB_LASTPIXEL,      @FB_LASTPIXEL@
+.equ RAM_START,         @RAM_START@
+.equ RAM_END,           @RAM_END@
+.equ ROM_START,         @ROM_START@
+.equ ROM_END,           @ROM_END@
