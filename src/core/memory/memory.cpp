@@ -121,15 +121,6 @@ MemoryAccessResult Memory::write16(uint32_t address, uint16_t value)
 
 MemoryAccessResult Memory::write32(uint32_t address, uint32_t value)
 {
-    std::cout
-        << "write32 at 0x"
-        << std::hex
-        << address
-        << " with value 0x"
-        << value
-        << std::dec
-        << std::endl;
-
     for(const auto& sec : sections)
     {
         if(belongsTo(address, sec, 4))

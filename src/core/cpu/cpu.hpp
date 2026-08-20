@@ -42,6 +42,7 @@ class CPU
 
         CPUState state;
         Memory& memory;
+        bool halted;
 
         std::optional<uint32_t> tryFetch();
 

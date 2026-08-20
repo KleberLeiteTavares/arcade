@@ -32,7 +32,8 @@ std::string CPU::reg_name(uint32_t reg)
 
 CPU::CPU(
     Memory& memory
-) : memory(memory)
+) : memory(memory),
+    halted(false)
 {
     for(int i = 0; i < 32; i++)
         state.regs[i] = 0;
@@ -133,6 +134,9 @@ void CPU::dump_trace()
 
 void CPU::step()
 {
+    if(halted)
+        return;
+
     auto instruction = tryFetch();
 
     if(!instruction)
@@ -222,12 +226,12 @@ void CPU::resolve_R(uint32_t instruction)
             if(funct7 == 0b0100000)
             {
                 state.regs[rd] = state.regs[rs1] - state.regs[rs2];
-                op("add");
+                op("sub");
             }
             else
             {
                 state.regs[rd] = state.regs[rs1] + state.regs[rs2];
-                op("sub");
+                op("add");
             }
             break;
 
@@ -292,13 +296,6 @@ void CPU::resolve_R(uint32_t instruction)
 void CPU::resolve_I(uint32_t instruction)
 {
     uint32_t rd = (instruction >> 7) & 0x1F;
-
-    if(rd == 0)
-    {
-        state.pc += 4;
-        return;
-    }
-
     uint32_t funct3 = (instruction >> 12) & 0x7;
     uint32_t rs1 = (instruction >> 15) & 0x1F;
     int32_t imm = sign_extend(instruction >> 20, 12);
@@ -314,7 +311,7 @@ void CPU::resolve_I(uint32_t instruction)
 
     auto op_i = [&](std::string_view name) {
         trace[trace_pos].whatsDone += std::format(
-            "{} {}, {}",
+            "{} {}, {}, {}",
             name,
             reg_name(rd),
             reg_name(rs1),
@@ -536,9 +533,9 @@ void CPU::resolve_S(uint32_t instruction)
         trace[trace_pos].whatsDone += std::format(
             "{} {}, {}({})",
             name,
-            reg_name(rs1),
+            reg_name(rs2),
             imm,
-            reg_name(rs2)
+            reg_name(rs1)
         );
     };
 
@@ -673,14 +670,14 @@ void CPU::resolve_J(uint32_t instruction)
         (((instruction >> 20) & 0x1)   << 11) |
         (((instruction >> 12) & 0xFF)  << 12);
     int32_t offset = sign_extend(imm, 21);
-    
-    if(rd != 0)
-        state.regs[rd] = state.pc + 4;
 
+    state.regs[rd] = state.pc + 4;
     state.pc += offset;
 
     trace[trace_pos].whatsDone += std::format(
-        " | TYPE-J | rd = {} | offset = {} \n",
+        " | TYPE-J | rd = {} | offset = {} \njal {}, offset = {:+}",
+        reg_name(rd),
+        offset,
         reg_name(rd),
         offset
     );
@@ -692,6 +689,7 @@ void CPU::resolve_JALR(uint32_t instruction)
     uint32_t rs1 = (instruction >> 15) & 0x1F;
     int32_t imm = sign_extend(instruction >> 20, 12);
 
+    state.regs[rd] = state.pc + 4;
     state.pc = (state.regs[rs1] + imm) & ~1u;
 
     trace[trace_pos].whatsDone += std::format(
@@ -713,8 +711,9 @@ void CPU::resolve_U(uint32_t instruction)
     state.pc += 4;
 
     trace[trace_pos].whatsDone += std::format(
-        " | TYPE-U | rd = {} | imm = 0x{:x}\n",
+        " | TYPE-U | rd = {} | imm = 0x{:x}\nlui rd, 0x{:x}",
         reg_name(rd),
+        imm,
         imm
     );
 }
@@ -765,10 +764,13 @@ void CPU::resolve_SYSTEM(uint32_t instruction)
                 memory.dump();    
 
                 state.pc += 4;
+                halted = true;
                 return;
 
             case 0x000:
-                op_system("NOT_IMPLETED_YET");
+                op_system("ecall");
+                std::cout << "[ECALL]" << std::endl;
+
                 state.pc += 4;
                 return;
 

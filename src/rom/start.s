@@ -3,12 +3,16 @@
 .global _start
 .text
 _start:
+    addi sp, sp, -16
+    sw ra, 0(sp)
+
     li a0, 5
     li a1, 251
     li a2, 7
     li a3, 221
     li a4, 0xFFFFFF
-    jal draw_line
+
+    call draw_line
 loop:
     j loop
 
@@ -74,8 +78,8 @@ draw_line_while:
     add t0, t0, t1              # t0 = (y_0 * FB_WIDTH + x_0) * 4 + FB_START
     sw s9, 0(t0)
     
-    xor t0, s0, s2
-    xor t1, s1, s3
+    xor t0, s0, s1
+    xor t1, s2, s3
     or t0, t0, t1
     beqz t0, draw_line_while_end
 
@@ -113,10 +117,10 @@ draw_line_while_end:
 # ret:
 #   a0 = x * y
 mul:
-    # t0 = sign(x)
+    # t0 = bsign(x)
     srli t0, a0, 31
 
-    # t1 = sign(y)
+    # t1 = bsign(y)
     srli t1, a1, 31
 
     # t2 = |x|
@@ -145,7 +149,7 @@ mul_skip:
     srli t4, t4, 1       # y >>= 1
     j    mul_loop
 mul_end:
-    # sign = sign(x) XOR sign(y)
+    # sign = bsign(x) XOR bsign(y)
     xor  t0, t0, t1
 
     # if negative: result = -result
