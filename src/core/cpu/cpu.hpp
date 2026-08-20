@@ -1,17 +1,19 @@
 #pragma once
 
-#include "console/cpu/cpuState.hpp"
-#include "console/cpu/cpuStats.hpp"
-#include "console/memory/memory.hpp"
+#include <config.hpp>
 
+#include "core/cpu/cpuState.hpp"
+#include "core/memory/memory.hpp"
+
+#include <sstream>
+#include <array>
+#include <optional>
 #include <vector>
 #include <cstdint>
 
 class CPU
 {
     private:
-        static constexpr uint32_t FATAL_HANDLER = 0x200;
-
         enum class OpcodeType : uint8_t
         {
             R       = 0b0110011,
@@ -26,11 +28,24 @@ class CPU
             SYSTEM  = 0b1110011
         };
 
-        CPUStats m_stats;
-        CPUState state;
-        Memory* memory;
+        struct TraceEntry
+        {
+            uint32_t pc;
+            uint32_t instruction;
+            std::string whatsDone;
+            CPUState before;
+            CPUState after;
+        };
 
-        bool tryFetch(uint32_t* instruction);
+        std::array<TraceEntry, config::trace_size> trace;
+        size_t trace_pos = 0;
+
+        CPUState state;
+        Memory& memory;
+        bool halted;
+
+        std::optional<uint32_t> tryFetch();
+
         void ensureRegZero();
 
         void resolve_R(uint32_t instruction);
@@ -46,13 +61,14 @@ class CPU
 
         int32_t sign_extend(uint32_t value, unsigned bits);
 
-        void fatal();
+        std::string reg_name(uint32_t reg);
+        void dump_trace();
+        void fatal(const char* cause);
 
     public:
-        CPU(CPUStats stats, Memory* memory);
+        CPU(Memory& memory);
 
         void step();
 
-        CPUStats stats();
         CPUState copyState();
 };
