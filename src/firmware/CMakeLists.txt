@@ -15,7 +15,7 @@ foreach(source ${FIRMWARE_SOURCES})
     add_custom_command(
         OUTPUT ${object}
         COMMAND riscv64-elf-gcc
-            -march=rv32i
+            -march=rv32i_zicsr
             -mabi=ilp32
             -ffreestanding
             -nostdlib
@@ -33,7 +33,7 @@ endforeach()
 add_custom_command(
     OUTPUT ${FIRMWARE_ELF}
     COMMAND riscv64-elf-gcc
-        -march=rv32i
+        -march=rv32i_zicsr
         -mabi=ilp32
         -nostdlib
         -T ${CMAKE_CURRENT_SOURCE_DIR}/firmware.ld

@@ -3,12 +3,12 @@
 #include <config.hpp>
 #include <integration/environment.hpp>
 
-#include <iostream>
-#include <memory>
-
 #include "core/cpu/cpu.hpp"
+#include "core/cpu/interrupts/interrupts.hpp"
 #include "core/display/display.hpp"
 #include "core/memory/memory.hpp"
+
+#include <memory>
 
 void Console::processInstructions()
 {
@@ -18,7 +18,7 @@ void Console::processInstructions()
 }
 
 void Console::loop()
-{
+{   
     while(true)
     {
         if(environment->shouldExit())

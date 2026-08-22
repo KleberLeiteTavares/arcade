@@ -28,7 +28,7 @@ Execution ExecutorRV32I_L::execute(const ExecutionContext& ctx)
             MemoryReadResult<uint8_t> result = memory.read8(address);  
             
             if(result.accessResult != MemoryAccessResult::OK)
-                return { .state = newState, .result = ExecutionResult::ACCESS_FAULT };
+                return { .state = newState, .result = ExecutionResult::LOAD_ACCESS_FAULT };
             
             newState.regs[rd] = DecodeUtils::sign_extend(result.value, 8);
             break;
@@ -39,9 +39,9 @@ Execution ExecutorRV32I_L::execute(const ExecutionContext& ctx)
             MemoryReadResult<uint16_t> result = memory.read16(address);
             
             if(result.accessResult == MemoryAccessResult::MISALIGNED)
-                return { .state = newState, .result = ExecutionResult::MISALIGNED };
+                return { .state = newState, .result = ExecutionResult::LOAD_MISALIGNED };
             if(result.accessResult == MemoryAccessResult::ACCESS_FAULT)
-                return { .state = newState, .result = ExecutionResult::ACCESS_FAULT };
+                return { .state = newState, .result = ExecutionResult::LOAD_ACCESS_FAULT };
 
             newState.regs[rd] = DecodeUtils::sign_extend(result.value, 16);
             break;
@@ -52,9 +52,9 @@ Execution ExecutorRV32I_L::execute(const ExecutionContext& ctx)
             MemoryReadResult<uint32_t> result = memory.read32(address);
             
             if(result.accessResult == MemoryAccessResult::MISALIGNED)
-                return { .state = newState, .result = ExecutionResult::MISALIGNED };
+                return { .state = newState, .result = ExecutionResult::LOAD_MISALIGNED };
             if(result.accessResult == MemoryAccessResult::ACCESS_FAULT)
-                return { .state = newState, .result = ExecutionResult::ACCESS_FAULT };
+                return { .state = newState, .result = ExecutionResult::LOAD_ACCESS_FAULT };
 
             newState.regs[rd] = result.value;
             break;
@@ -65,7 +65,7 @@ Execution ExecutorRV32I_L::execute(const ExecutionContext& ctx)
             MemoryReadResult<uint8_t> result = memory.read8(address);
 
             if(result.accessResult != MemoryAccessResult::OK)
-                return { .state = newState, .result = ExecutionResult::ACCESS_FAULT };
+                return { .state = newState, .result = ExecutionResult::LOAD_ACCESS_FAULT };
 
             newState.regs[rd] = result.value;
             break;
@@ -76,9 +76,9 @@ Execution ExecutorRV32I_L::execute(const ExecutionContext& ctx)
             MemoryReadResult<uint16_t> result = memory.read16(address);
             
             if(result.accessResult == MemoryAccessResult::MISALIGNED)
-                return { .state = newState, .result = ExecutionResult::MISALIGNED };
+                return { .state = newState, .result = ExecutionResult::LOAD_MISALIGNED };
             if(result.accessResult == MemoryAccessResult::ACCESS_FAULT)
-                return { .state = newState, .result = ExecutionResult::ACCESS_FAULT };
+                return { .state = newState, .result = ExecutionResult::LOAD_ACCESS_FAULT };
 
             newState.regs[rd] = result.value;
             break;

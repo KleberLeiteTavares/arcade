@@ -25,7 +25,7 @@ Execution ExecutorRV32I_S::execute(const ExecutionContext& ctx)
         // SB
         case 0b000:
             if(memory.write8(address, state.regs[rs2]) != MemoryAccessResult::OK)
-                return { .state = newState, .result = ExecutionResult::ACCESS_FAULT };
+                return { .state = newState, .result = ExecutionResult::STORE_ACCESS_FAULT };
 
             break;
         
@@ -34,9 +34,9 @@ Execution ExecutorRV32I_S::execute(const ExecutionContext& ctx)
             MemoryAccessResult result = memory.write16(address, state.regs[rs2]);
 
             if(result == MemoryAccessResult::MISALIGNED)
-                return { .state = newState, .result = ExecutionResult::MISALIGNED };
+                return { .state = newState, .result = ExecutionResult::STORE_MISALIGNED };
             if(result == MemoryAccessResult::ACCESS_FAULT)
-                return { .state = newState, .result = ExecutionResult::ACCESS_FAULT };
+                return { .state = newState, .result = ExecutionResult::STORE_ACCESS_FAULT };
 
             break;
         }
@@ -46,9 +46,9 @@ Execution ExecutorRV32I_S::execute(const ExecutionContext& ctx)
             MemoryAccessResult result = memory.write32(address, state.regs[rs2]);
             
             if(result == MemoryAccessResult::MISALIGNED)
-                return { .state = newState, .result = ExecutionResult::MISALIGNED };
+                return { .state = newState, .result = ExecutionResult::STORE_MISALIGNED };
             if(result == MemoryAccessResult::ACCESS_FAULT)
-                return { .state = newState, .result = ExecutionResult::ACCESS_FAULT };
+                return { .state = newState, .result = ExecutionResult::STORE_ACCESS_FAULT };
 
             break;
         }
