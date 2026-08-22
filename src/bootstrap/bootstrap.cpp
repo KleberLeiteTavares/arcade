@@ -5,6 +5,7 @@
 #include <integration/environment.hpp>
 
 #include <core/cpu/cpu.hpp>
+#include <core/cpu/state.hpp>
 #include <core/cpu/decoding/decoder.hpp>
 #include <core/cpu/decoding/executor.hpp>
 #include <core/cpu/RV32I/exec_auipc.hpp>
@@ -62,19 +63,49 @@ void tryLoadBinary(
 
 std::unique_ptr<Memory> setupMemory()
 {
-    MemorySection firmwareMemorySection = { 0, config::firmware_size, MemorySectionId::FIRMWARE };
+    MemorySection firmwareMemorySection = {
+        .base = 0,
+        .size = config::firmware_size,
+        .id = MemorySectionId::FIRMWARE,
+        .machinePermissions = { .read = true, .write = false, .execute = true },
+        .userPermissions = { .read = false, .write = false, .execute = false }
+    };
     uint32_t memorySize = config::firmware_size;
 
-    MemorySection systemMemorySection = { 0, config::system_size, MemorySectionId::SYSTEM };
+    MemorySection systemMemorySection = {
+        .base = memorySize,
+        .size = config::system_size,
+        .id = MemorySectionId::SYSTEM,
+        .machinePermissions = { .read = true, .write = false, .execute = true },
+        .userPermissions = { .read = false, .write = false, .execute = false }
+    };
     memorySize += config::system_size;
 
-    MemorySection framebufferMemorySection = { memorySize, config::fb_size, MemorySectionId::FRAMEBUFFER };
+    MemorySection framebufferMemorySection = {
+        .base = memorySize,
+        .size = config::fb_size,
+        .id = MemorySectionId::FRAMEBUFFER,
+        .machinePermissions = { .read = true, .write = true, .execute = false },
+        .userPermissions = { .read = false, .write = true, .execute = false }
+    };
     memorySize += config::fb_size;
 
-    MemorySection ramMemorySection = { memorySize, config::ram_size, MemorySectionId::RAM };
+    MemorySection ramMemorySection = {
+        .base = memorySize,
+        .size = config::ram_size,
+        .id = MemorySectionId::RAM,
+        .machinePermissions = { .read = true, .write = true, .execute = false },
+        .userPermissions = { .read = true, .write = true, .execute = false }
+    };
     memorySize += config::ram_size;
 
-    MemorySection romMemorySection = { memorySize, config::rom_size, MemorySectionId::ROM };
+    MemorySection romMemorySection = {
+        .base = memorySize,
+        .size = config::rom_size,
+        .id = MemorySectionId::ROM,
+        .machinePermissions = { .read = true, .write = true, .execute = true },
+        .userPermissions = { .read = false, .write = false, .execute = true }
+    };
     memorySize += config::rom_size;
 
     std::vector<MemorySection> memorySections = {
@@ -157,6 +188,7 @@ std::pair<
 
     auto decoder = std::make_unique<Decoder>(std::move(executors));
     auto cpu = std::make_unique<CPU>(*decoder, memory);
+    cpu->setPrivilege(PrivilegeMode::M);
 
     std::cout << "\t[*] Initialized cpu!" << std::endl;
 

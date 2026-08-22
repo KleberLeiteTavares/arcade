@@ -22,9 +22,29 @@ CPUState CPU::readState()
     return state;
 }
 
-MemoryReadResult<uint32_t> CPU::fetchInstruction()
+void CPU::setPrivilege(PrivilegeMode mode)
 {
-    return memory.read32(state.pc);
+    state.mode = mode;
+}
+
+std::pair<ExecutionResult, uint32_t> CPU::fetchInstruction()
+{
+    std::optional<MemoryView> fetch = memory.getView(state.pc, 4);
+    if(!fetch)
+        return { ExecutionResult::INSTRUCTION_ACCESS_FAULT, -1 };
+
+    MemoryView view = *fetch;
+    MemoryPermissions permissions = state.mode == PrivilegeMode::U ? view.userPermissions : view.machinePermissions;
+    if(permissions.execute == false)
+        return { ExecutionResult::ILLEGAL_MEMX, -1 };
+
+    MemoryReadResult<uint32_t> instruction = memory.read32(view);
+    if(instruction.accessResult == MemoryAccessResult::OK)
+        return { ExecutionResult::OK, instruction.value };
+    else if(instruction.accessResult == MemoryAccessResult::MISALIGNED)
+        return { ExecutionResult::INSTRUCTION_MISALIGNED, -1 };
+    else // ACCESS_FAULT
+        return { ExecutionResult::INSTRUCTION_ACCESS_FAULT, -1 };
 }
 
 void CPU::ensureRegZero()
@@ -44,6 +64,8 @@ void CPU::clearInterrupt(uint32_t mask)
 
 void CPU::takeInterrupt(uint32_t mcause)
 {
+    state.mode = PrivilegeMode::M;
+
     csr.enterTrap(
         state.pc,
         mcause,
@@ -57,40 +79,48 @@ uint32_t CPU::exceptionCause(ExecutionResult result)
 {
     switch (result)
     {
-        case ExecutionResult::INSTRUCTION_MISALIGNED:
+        case ExecutionResult::ILLEGAL_INSTRUCTION:
             return 0;
 
-        case ExecutionResult::INSTRUCTION_ACCESS_FAULT:
+        case ExecutionResult::ILLEGAL_MEMX:
             return 1;
 
-        case ExecutionResult::ILLEGAL_INSTRUCTION:
+        case ExecutionResult::INSTRUCTION_ACCESS_FAULT:
             return 2;
 
-        case ExecutionResult::BREAKPOINT:
+        case ExecutionResult::INSTRUCTION_MISALIGNED:
             return 3;
 
-        case ExecutionResult::LOAD_MISALIGNED:
+        case ExecutionResult::LOAD_ACCESS_FAULT:
             return 4;
 
-        case ExecutionResult::LOAD_ACCESS_FAULT:
+        case ExecutionResult::LOAD_MISALIGNED:
             return 5;
 
-        case ExecutionResult::STORE_MISALIGNED:
+        case ExecutionResult::STORE_ACCESS_FAULT:
             return 6;
 
-        case ExecutionResult::STORE_ACCESS_FAULT:
+        case ExecutionResult::STORE_MISALIGNED:
             return 7;
+
+        case ExecutionResult::BREAKPOINT:
+            return 9;
+
+        case ExecutionResult::EBREAK:
+            return 10;
 
         case ExecutionResult::ECALL:
             return 11;
 
         default:
-            return 2;
+            return 0;
     }
 }
 
 void CPU::takeException(ExecutionResult exception, uint32_t value)
 {
+    state.mode = PrivilegeMode::M;
+
     csr.enterTrap(
         state.pc,
         exceptionCause(exception),
@@ -107,7 +137,6 @@ void CPU::step()
 
     // Interrupts
     uint32_t mcause = csr.pendingInterrupt();
-    std::cout << "Pending: " << mcause << std::endl;
     if(mcause != 0)
     {
         takeInterrupt(mcause);
@@ -115,17 +144,16 @@ void CPU::step()
     }
 
     // Instruction decoding
-    MemoryReadResult<uint32_t> fetch = fetchInstruction();
-    if (fetch.accessResult != MemoryAccessResult::OK)
+    auto [fetchResult, instruction] = fetchInstruction();
+    if (fetchResult != ExecutionResult::OK)
     {
         takeException(
-            ExecutionResult::INSTRUCTION_ACCESS_FAULT,
+            fetchResult,
             state.pc
         );
         return;
     }
     
-    uint32_t instruction = fetch.value;
     ExecutionContext ctx = {
         .instruction = instruction,
         .state = state,

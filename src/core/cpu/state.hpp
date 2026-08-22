@@ -5,17 +5,24 @@
 #include <iomanip>
 #include <format>
 
+enum class PrivilegeMode
+{
+    U = 0,
+    M = 1
+};
+
 class CPUState
 {
 public:
     uint32_t regs[32] = {0};
     uint32_t pc = 0;
     bool halted = false;
+    PrivilegeMode mode = PrivilegeMode::U;
 
     friend std::ostream& operator<<(std::ostream& os, const CPUState& cpu)
     {
         os << std::format("=== CPU State ===\n");
-        os << std::format("PC: 0x{:08X} | Halted: {}\n", cpu.pc, cpu.halted ? "true" : "false");
+        os << std::format("PC: 0x{:08X} | Halted: {} | Mode: {}\n", cpu.pc, cpu.halted ? "true" : "false", cpu.mode == PrivilegeMode::U ? "U" : "M");
         os << "Registers:\n";
 
         for (int i = 0; i < 32; ++i)

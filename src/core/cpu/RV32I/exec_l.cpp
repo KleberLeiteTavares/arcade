@@ -25,8 +25,16 @@ Execution ExecutorRV32I_L::execute(const ExecutionContext& ctx)
     {
         // LB
         case 0b000: {
-            MemoryReadResult<uint8_t> result = memory.read8(address);  
+            std::optional<MemoryView> fetch = memory.getView(address, 1);
+            if(!fetch)
+                return { .state = newState, .result = ExecutionResult::LOAD_ACCESS_FAULT };
             
+            MemoryView view = *fetch;
+            MemoryPermissions permissions = state.mode == PrivilegeMode::U ? view.userPermissions : view.machinePermissions;
+            if(permissions.read == false)
+                return { .state = newState, .result = ExecutionResult::LOAD_ACCESS_FAULT };
+            
+            MemoryReadResult<uint8_t> result = memory.read8(view);
             if(result.accessResult != MemoryAccessResult::OK)
                 return { .state = newState, .result = ExecutionResult::LOAD_ACCESS_FAULT };
             
@@ -36,8 +44,16 @@ Execution ExecutorRV32I_L::execute(const ExecutionContext& ctx)
 
         // LH
         case 0b001: {
-            MemoryReadResult<uint16_t> result = memory.read16(address);
+            std::optional<MemoryView> fetch = memory.getView(address, 2);
+            if(!fetch)
+                return { .state = newState, .result = ExecutionResult::LOAD_ACCESS_FAULT };
             
+            MemoryView view = *fetch;
+            MemoryPermissions permissions = state.mode == PrivilegeMode::U ? view.userPermissions : view.machinePermissions;
+            if(permissions.read == false)
+                return { .state = newState, .result = ExecutionResult::LOAD_ACCESS_FAULT };
+
+            MemoryReadResult<uint16_t> result = memory.read16(view);            
             if(result.accessResult == MemoryAccessResult::MISALIGNED)
                 return { .state = newState, .result = ExecutionResult::LOAD_MISALIGNED };
             if(result.accessResult == MemoryAccessResult::ACCESS_FAULT)
@@ -49,8 +65,16 @@ Execution ExecutorRV32I_L::execute(const ExecutionContext& ctx)
 
         // LW
         case 0b010: {
-            MemoryReadResult<uint32_t> result = memory.read32(address);
+            std::optional<MemoryView> fetch = memory.getView(address, 4);
+            if(!fetch)
+                return { .state = newState, .result = ExecutionResult::LOAD_ACCESS_FAULT };
             
+            MemoryView view = *fetch;
+            MemoryPermissions permissions = state.mode == PrivilegeMode::U ? view.userPermissions : view.machinePermissions;
+            if(permissions.read == false)
+                return { .state = newState, .result = ExecutionResult::LOAD_ACCESS_FAULT };
+
+            MemoryReadResult<uint32_t> result = memory.read32(view);            
             if(result.accessResult == MemoryAccessResult::MISALIGNED)
                 return { .state = newState, .result = ExecutionResult::LOAD_MISALIGNED };
             if(result.accessResult == MemoryAccessResult::ACCESS_FAULT)
@@ -62,8 +86,16 @@ Execution ExecutorRV32I_L::execute(const ExecutionContext& ctx)
 
         // LBU
         case 0b100: {
-            MemoryReadResult<uint8_t> result = memory.read8(address);
+            std::optional<MemoryView> fetch = memory.getView(address, 1);
+            if(!fetch)
+                return { .state = newState, .result = ExecutionResult::LOAD_ACCESS_FAULT };
+            
+            MemoryView view = *fetch;
+            MemoryPermissions permissions = state.mode == PrivilegeMode::U ? view.userPermissions : view.machinePermissions;
+            if(permissions.read == false)
+                return { .state = newState, .result = ExecutionResult::LOAD_ACCESS_FAULT };
 
+            MemoryReadResult<uint8_t> result = memory.read8(view);
             if(result.accessResult != MemoryAccessResult::OK)
                 return { .state = newState, .result = ExecutionResult::LOAD_ACCESS_FAULT };
 
@@ -73,8 +105,16 @@ Execution ExecutorRV32I_L::execute(const ExecutionContext& ctx)
 
         // LHU
         case 0b101: {
-            MemoryReadResult<uint16_t> result = memory.read16(address);
+            std::optional<MemoryView> fetch = memory.getView(address, 2);
+            if(!fetch)
+                return { .state = newState, .result = ExecutionResult::LOAD_ACCESS_FAULT };
             
+            MemoryView view = *fetch;
+            MemoryPermissions permissions = state.mode == PrivilegeMode::U ? view.userPermissions : view.machinePermissions;
+            if(permissions.read == false)
+                return { .state = newState, .result = ExecutionResult::LOAD_ACCESS_FAULT };
+
+            MemoryReadResult<uint16_t> result = memory.read16(view);            
             if(result.accessResult == MemoryAccessResult::MISALIGNED)
                 return { .state = newState, .result = ExecutionResult::LOAD_MISALIGNED };
             if(result.accessResult == MemoryAccessResult::ACCESS_FAULT)
