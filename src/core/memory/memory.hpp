@@ -8,7 +8,7 @@ enum class MemoryAccessResult
 {
     OK,
     ACCESS_FAULT,
-    MISS_ALIGNED
+    MISALIGNED
 };
 
 template<typename T>

@@ -49,6 +49,17 @@ configure_file(
 # Core
 add_library(arcade_core STATIC
     src/core/cpu/cpu.cpp
+    src/core/cpu/decoding/decoder.cpp
+    src/core/cpu/RV32I/exec_auipc.cpp
+    src/core/cpu/RV32I/exec_b.cpp
+    src/core/cpu/RV32I/exec_i.cpp
+    src/core/cpu/RV32I/exec_j.cpp
+    src/core/cpu/RV32I/exec_jalr.cpp
+    src/core/cpu/RV32I/exec_l.cpp
+    src/core/cpu/RV32I/exec_r.cpp
+    src/core/cpu/RV32I/exec_s.cpp
+    src/core/cpu/RV32I/exec_system.cpp
+    src/core/cpu/RV32I/exec_u.cpp
     src/core/display/display.cpp
     src/core/memory/memory.cpp
     src/core/console.cpp

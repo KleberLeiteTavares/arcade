@@ -1,37 +1,16 @@
 #include "core/memory/memory.hpp"
 
-#include <iostream>
 #include <cstdint>
 #include <vector>
 #include <memory>
-#include <fstream>
 
+// TODO: validate sections
 Memory::Memory(
     uint32_t size,
     std::vector<MemorySection> sections
 ) : data(size, 0),
     sections(std::move(sections))
-{
-    int n = sections.size();
-    for(int i = 0; i < n; i++)
-    {
-        for(int j = i + 1; j < n; j++)
-        {
-            if(sections[i].id == sections[j].id)
-                throw std::runtime_error("Repeated id in sections!");
-        }
-    }
-}
-
-void Memory::dump()
-{
-    std::ofstream file("ram.bin", std::ios::binary);
-
-    file.write(
-        reinterpret_cast<const char*>(data.data()),
-        data.size()
-    );
-}
+{}
 
 bool Memory::belongsTo(uint32_t address, MemorySection section, uint32_t bytesRequired)
 {
