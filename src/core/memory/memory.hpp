@@ -22,10 +22,11 @@ struct MemoryReadResult
 enum class MemorySectionId : std::size_t
 {
     FIRMWARE,
-    SYSTEM,
+    INPUT,
     FRAMEBUFFER,
     RAM,
-    ROM
+    ROM,
+    INPUT_DEVICE
 };
 
 struct MemoryPermissions

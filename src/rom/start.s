@@ -3,6 +3,13 @@
 .global _start
 .text
 _start:
+wait_for_any_key:
+    li t0, INPUT_START
+    lbu t0, 0(t0)
+    bnez t0, start_game
+    j wait_for_any_key
+    
+start_game:
     addi sp, sp, -16
     sw ra, 0(sp)
 

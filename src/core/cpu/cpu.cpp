@@ -57,11 +57,6 @@ void CPU::raiseInterrupt(uint32_t mask)
     csr.setPending(mask);
 }
 
-void CPU::clearInterrupt(uint32_t mask)
-{
-    csr.clearPending(mask);
-}
-
 void CPU::takeInterrupt(uint32_t mcause)
 {
     state.mode = PrivilegeMode::M;
@@ -140,6 +135,10 @@ void CPU::step()
     if(mcause != 0)
     {
         takeInterrupt(mcause);
+        
+        uint32_t cause = mcause & 0x7FFFFFFF;
+        csr.clearPending(1u << cause);
+
         return;
     }
 

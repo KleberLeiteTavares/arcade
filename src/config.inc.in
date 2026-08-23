@@ -1,4 +1,5 @@
-# CMake
+# CMake auto-generated
+
 # Screen
 .equ SCREEN_WIDTH,      @SCREEN_WIDTH@
 .equ SCREEN_HEIGHT,     @SCREEN_HEIGHT@
@@ -9,20 +10,27 @@
 .equ FB_HEIGHT,         @FB_HEIGHT@
 
 .equ FIRM_SIZE,         @FIRM_SIZE@
-.equ SYS_SIZE,          @SYS_SIZE@
+.equ INPUT_SIZE,        @INPUT_SIZE@
 .equ RAM_SIZE,          @RAM_SIZE@
 .equ ROM_SIZE,          @ROM_SIZE@
+.equ INPUT_DEVICE_SIZE, @INPUT_DEVICE_SIZE@
 
 .equ FATAL_HANDLER_PC,  @FATAL_HANDLER_PC@
 .equ CPU_MHZ,           @CPU_MHZ@
 
 # Math
-.equ FB_PITCH,          @FB_PITCH@
-.equ FB_SIZE,           @FB_SIZE@
-.equ SYS_START,         @SYS_START@
-.equ FB_START,          @FB_START@
-.equ FB_LASTPIXEL,      @FB_LASTPIXEL@
-.equ RAM_START,         @RAM_START@
-.equ RAM_END,           @RAM_END@
-.equ ROM_START,         @ROM_START@
-.equ ROM_END,           @ROM_END@
+.equ FB_PITCH,              @FB_PITCH@
+.equ FB_SIZE,               @FB_SIZE@
+.equ INPUT_START,           @INPUT_START@
+.equ FB_START,              @FB_START@
+.equ FB_LASTPIXEL,          @FB_LASTPIXEL@
+.equ RAM_START,             @RAM_START@
+.equ RAM_END,               @RAM_END@
+.equ ROM_START,             @ROM_START@
+.equ ROM_END,               @ROM_END@
+.equ INPUT_DEVICE_START,    @INPUT_DEVICE_START@
+.equ INPUT_DEVICE_END,      @INPUT_DEVICE_END@
+.equ INPUT_DEVICE_HEAD,     @INPUT_DEVICE_HEAD@
+.equ INPUT_DEVICE_TAIL,     @INPUT_DEVICE_TAIL@
+.equ INPUT_DEVICE_COUNT,    @INPUT_DEVICE_COUNT@
+.equ INPUT_DEVICE_CAPACITY, @INPUT_DEVICE_CAPACITY@

@@ -29,7 +29,6 @@ class CPU
 
         void step();
         void raiseInterrupt(uint32_t mask);
-        void clearInterrupt(uint32_t mask);
         void setPrivilege(PrivilegeMode mode);
 
         CPUState readState();

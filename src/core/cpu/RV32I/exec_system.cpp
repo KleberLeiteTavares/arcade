@@ -24,6 +24,7 @@ Execution ExecutorRV32I_SYSTEM::execute(const ExecutionContext& ctx)
         {
             // EBREAK
             case 0x001:
+                std::cout << state << std::endl;
                 return { .state = newState, .result = ExecutionResult::EBREAK };
 
             // ECALL

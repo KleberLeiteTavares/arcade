@@ -72,14 +72,14 @@ std::unique_ptr<Memory> setupMemory()
     };
     uint32_t memorySize = config::firmware_size;
 
-    MemorySection systemMemorySection = {
+    MemorySection inputMemorySection = {
         .base = memorySize,
-        .size = config::system_size,
-        .id = MemorySectionId::SYSTEM,
-        .machinePermissions = { .read = true, .write = false, .execute = true },
-        .userPermissions = { .read = false, .write = false, .execute = false }
+        .size = config::input_size,
+        .id = MemorySectionId::INPUT,
+        .machinePermissions = { .read = true, .write = true, .execute = false },
+        .userPermissions = { .read = true, .write = false, .execute = false }
     };
-    memorySize += config::system_size;
+    memorySize += config::input_size;
 
     MemorySection framebufferMemorySection = {
         .base = memorySize,
@@ -108,12 +108,22 @@ std::unique_ptr<Memory> setupMemory()
     };
     memorySize += config::rom_size;
 
+    MemorySection inputDeviceMemorySection = {
+        .base = memorySize,
+        .size = config::input_device_size,
+        .id = MemorySectionId::INPUT_DEVICE,
+        .machinePermissions = { .read = true, .write = true, .execute = false },
+        .userPermissions = { .read = false, .write = false, .execute = false }
+    };
+    memorySize += config::input_device_size;
+
     std::vector<MemorySection> memorySections = {
         firmwareMemorySection,
-        systemMemorySection,
+        inputMemorySection,
         framebufferMemorySection,
         ramMemorySection,
-        romMemorySection
+        romMemorySection,
+        inputDeviceMemorySection
     };
 
     auto memory = std::make_unique<Memory>(
@@ -168,6 +178,14 @@ void setupROM(Memory& memory)
     std::cout << "\t[*] Loaded ROM!" << std::endl;
 }
 
+std::unique_ptr<InputDevice> setupInputDevice(Memory& memory)
+{
+    return std::make_unique<InputDevice>(
+        memory.section(MemorySectionId::INPUT_DEVICE),
+        memory
+    );
+}
+
 std::pair<
     std::unique_ptr<CPU>,
     std::unique_ptr<Decoder>
@@ -217,13 +235,18 @@ Console Bootstrap::makeConsole()
 
     auto [cpu, decoder] = setupCPU(*memory);
 
+    auto inputDevice = setupInputDevice(*memory);
+
     Console console(
         std::move(display),
         std::move(decoder),
         std::move(cpu),
         std::move(memory),
+        std::move(inputDevice),
         std::move(env)
     );
+
+    console.setup();
 
     std::cout << "[*] Initialized Console!" << std::endl;
     std::cout << "[*] Bootstrap completed!" << std::endl << std::endl;
