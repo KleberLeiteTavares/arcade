@@ -1,0 +1,10 @@
+# CMake auto-generated
+
+# Gamepad
+.equ GAMEPAD_UP,        @GAMEPAD_UP@
+.equ GAMEPAD_RIGHT,     @GAMEPAD_RIGHT@
+.equ GAMEPAD_DOWN,      @GAMEPAD_DOWN@
+.equ GAMEPAD_LEFT,      @GAMEPAD_LEFT@
+.equ GAMEPAD_A,         @GAMEPAD_A@
+.equ GAMEPAD_B,         @GAMEPAD_B@
+.equ GAMEPAD_PRESSED,   @GAMEPAD_PRESSED@

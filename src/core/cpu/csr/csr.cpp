@@ -53,6 +53,11 @@ uint32_t CSRFile::mret()
 
 uint32_t CSRFile::pendingInterrupt() const
 {
+    constexpr uint32_t MIE_BIT = 1u << 3;
+
+    if (!(mstatus & MIE_BIT))
+        return 0;
+
     uint32_t pending = mip & mie;
 
     for (const auto& interrupt : Interrupt::ALL_INTERRUPTS)

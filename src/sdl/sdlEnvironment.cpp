@@ -2,8 +2,10 @@
 
 #include <SDL2/SDL.h>
 
+#include <integration/input.hpp>
 #include <integration/environment.hpp>
 #include <config.hpp>
+#include <gamepad.hpp>
 
 #include <iostream>
 #include <cstdint>
@@ -64,14 +66,102 @@ void SDLEnvironment::draw(uint32_t* framebuffer, std::size_t pitch)
     SDL_RenderPresent(renderer);
 }
 
-bool SDLEnvironment::shouldExit()
+void SDLEnvironment::processKey(uint32_t scancode, bool keyDown)
+{
+    InputType inputType = keyDown ? InputType::PRESSED : InputType::RELEASED;
+
+    switch (scancode)
+    {
+        case SDL_SCANCODE_W:
+            inputEventsBuffer.push({
+                Gamepad::GAMEPAD_UP,
+                inputType
+            });
+            break;
+
+        case SDL_SCANCODE_S:
+            inputEventsBuffer.push({
+                Gamepad::GAMEPAD_DOWN,
+                inputType
+            });
+            break;
+
+        case SDL_SCANCODE_A:
+            inputEventsBuffer.push({
+                Gamepad::GAMEPAD_LEFT,
+                inputType
+            });
+            break;
+
+        case SDL_SCANCODE_D:
+            inputEventsBuffer.push({
+                Gamepad::GAMEPAD_RIGHT,
+                inputType
+            });
+            break;
+
+        case SDL_SCANCODE_I:
+            inputEventsBuffer.push({
+                Gamepad::GAMEPAD_A,
+                inputType
+            });
+            break;
+
+        case SDL_SCANCODE_O:
+            inputEventsBuffer.push({
+                Gamepad::GAMEPAD_B,
+                inputType
+            });
+            break;
+
+        default:
+            break;
+    }
+}
+
+void SDLEnvironment::update()
 {
     SDL_Event event;
-    while(SDL_PollEvent(&event))
+
+    while (SDL_PollEvent(&event))
     {
-        if(event.type == SDL_QUIT)
-            return true;
+        if (event.type == SDL_QUIT)
+        {
+            flaggedExit = true;
+            continue;
+        }
+
+        if (event.type == SDL_KEYDOWN)
+        {
+            if (event.key.repeat)
+                continue;
+
+            processKey(event.key.keysym.scancode, true);
+        }
+        else if (event.type == SDL_KEYUP)
+        {
+            processKey(event.key.keysym.scancode, false);
+        }
     }
-    
+}
+
+bool SDLEnvironment::pollInputEvent(InputEvent* event)
+{
+    if(!inputEventsBuffer.empty())
+    {
+        InputEvent ev = inputEventsBuffer.front();
+        inputEventsBuffer.pop();
+
+        event->keyId = ev.keyId;
+        event->type = ev.type;
+
+        return true;
+    }
+
     return false;
+}
+
+bool SDLEnvironment::shouldExit()
+{
+    return flaggedExit;
 }

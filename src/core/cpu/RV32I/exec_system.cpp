@@ -1,7 +1,8 @@
 #include "core/cpu/RV32I/exec_system.hpp"
 
-#include "core/cpu/decoding/executor.hpp"
 #include "core/cpu/state.hpp"
+#include "core/cpu/csr/csr_constants.hpp"
+#include "core/cpu/decoding/executor.hpp"
 
 #include <cstdint>
 #include <iostream>
@@ -23,6 +24,7 @@ Execution ExecutorRV32I_SYSTEM::execute(const ExecutionContext& ctx)
         {
             // EBREAK
             case 0x001:
+                std::cout << state << std::endl;
                 return { .state = newState, .result = ExecutionResult::EBREAK };
 
             // ECALL
@@ -30,9 +32,25 @@ Execution ExecutorRV32I_SYSTEM::execute(const ExecutionContext& ctx)
                 return { .state = newState, .result = ExecutionResult::ECALL };
             
             // MRET
-            case 0x302:
+            case 0x302: {
+                uint32_t mpp = (csr.read(CSR::MSTATUS) >> 11) & 0x3;
+                switch (mpp)
+                {
+                    case 0:
+                        newState.mode = PrivilegeMode::U;
+                        break;
+
+                    case 3:
+                        newState.mode = PrivilegeMode::M;
+                        break;
+
+                    default:
+                        return { .state = newState, .result = ExecutionResult::ILLEGAL_INSTRUCTION };
+                }
+
                 newState.pc = csr.mret();
                 break;
+            }
 
             default:
                 return { .state = newState, .result = ExecutionResult::ILLEGAL_INSTRUCTION };
@@ -43,6 +61,9 @@ Execution ExecutorRV32I_SYSTEM::execute(const ExecutionContext& ctx)
     // CSR
     else
     {
+        if(state.mode == PrivilegeMode::U)
+            return { .state = newState, .result = ExecutionResult::INSTRUCTION_ACCESS_FAULT };
+
         uint16_t csrAddress = (instruction >> 20) & 0xFFF;
         uint32_t rs1        = (instruction >> 15) & 0x1F;
         uint32_t rd         = (instruction >> 7)  & 0x1F;

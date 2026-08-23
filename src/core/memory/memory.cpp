@@ -1,5 +1,6 @@
 #include "core/memory/memory.hpp"
 
+#include <optional>
 #include <cstdint>
 #include <vector>
 #include <memory>
@@ -22,6 +23,17 @@ bool Memory::belongsTo(uint32_t address, MemorySection section, uint32_t bytesRe
            bytesRequired <= section.size - offset;
 }
 
+std::optional<MemoryView> Memory::getView(uint32_t address, uint32_t bytesRequired)
+{
+    for(auto& sec : sections)
+    {
+        if(belongsTo(address, sec, bytesRequired))
+            return MemoryView(address, sec.machinePermissions, sec.userPermissions);
+    }
+
+    return std::nullopt;
+}
+
 uint16_t Memory::make16(uint32_t address)
 {
     return static_cast<uint16_t>(data[address]) |
@@ -36,83 +48,51 @@ uint32_t Memory::make32(uint32_t address)
         (static_cast<uint32_t>(data[address + 3]) << 24);
 }
 
-MemoryReadResult<uint8_t> Memory::read8(uint32_t address)
+MemoryReadResult<uint8_t> Memory::read8(MemoryView view)
 {
-    for(const auto& sec : sections)
-    {
-        if(belongsTo(address, sec, 1))
-            return { MemoryAccessResult::OK, data[address] };
-    }
-
-    return { MemoryAccessResult::ACCESS_FAULT, 0 };
+    return {
+        MemoryAccessResult::OK,
+        data[view.address]
+    };
 }
 
-MemoryReadResult<uint16_t> Memory::read16(uint32_t address)
+MemoryReadResult<uint16_t> Memory::read16(MemoryView view)
 {
-    for(const auto& sec : sections)
-    {
-        if(belongsTo(address, sec, 2))
-            return { MemoryAccessResult::OK, make16(address) };
-    }
-
-    return { MemoryAccessResult::ACCESS_FAULT, 0 };
+    return {
+        MemoryAccessResult::OK,
+        make16(view.address)
+    };
 }
 
-MemoryReadResult<uint32_t> Memory::read32(uint32_t address)
+MemoryReadResult<uint32_t> Memory::read32(MemoryView view)
 {
-    for(const auto& sec : sections)
-    {
-        if(belongsTo(address, sec, 4))
-            return { MemoryAccessResult::OK, make32(address) };
-    }
-
-    return { MemoryAccessResult::ACCESS_FAULT, 0 };
+    return {
+        MemoryAccessResult::OK,
+        make32(view.address)
+    };
 }
 
-MemoryAccessResult Memory::write8(uint32_t address, uint8_t value)
+MemoryAccessResult Memory::write8(MemoryView view, uint8_t value)
 {
-    for(const auto& sec : sections)
-    {
-        if(belongsTo(address, sec, 1))
-        {
-            data[address] = value;
-            return MemoryAccessResult::OK;
-        }
-    }
-
-    return MemoryAccessResult::ACCESS_FAULT;
+    data[view.address] = value;
+    return MemoryAccessResult::OK;
 }
 
-MemoryAccessResult Memory::write16(uint32_t address, uint16_t value)
+MemoryAccessResult Memory::write16(MemoryView view, uint16_t value)
 {
-    for(const auto& sec : sections)
-    {
-        if(belongsTo(address, sec, 2))
-        {
-            data[address]     = value & 0xFF;
-            data[address + 1] = (value >> 8) & 0xFF;
-            return MemoryAccessResult::OK;
-        }
-    }
-
-    return MemoryAccessResult::ACCESS_FAULT;
+    data[view.address]      = value;
+    data[view.address]      = value & 0xFF;
+    data[view.address + 1]  = (value >> 8) & 0xFF;
+    return MemoryAccessResult::OK;
 }
 
-MemoryAccessResult Memory::write32(uint32_t address, uint32_t value)
+MemoryAccessResult Memory::write32(MemoryView view, uint32_t value)
 {
-    for(const auto& sec : sections)
-    {
-        if(belongsTo(address, sec, 4))
-        {
-            data[address]     = value & 0xFF;
-            data[address + 1] = (value >> 8) & 0xFF;
-            data[address + 2] = (value >> 16) & 0xFF;
-            data[address + 3] = (value >> 24) & 0xFF;
-            return MemoryAccessResult::OK;
-        }
-    }
-
-    return MemoryAccessResult::ACCESS_FAULT;
+    data[view.address]     = value & 0xFF;
+    data[view.address + 1] = (value >> 8) & 0xFF;
+    data[view.address + 2] = (value >> 16) & 0xFF;
+    data[view.address + 3] = (value >> 24) & 0xFF;
+    return MemoryAccessResult::OK;
 }
 
 MemorySection& Memory::section(MemorySectionId id)

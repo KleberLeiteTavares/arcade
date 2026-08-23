@@ -1,30 +1,36 @@
+// CMake auto-generated
+
 #pragma once
 
 #include <cstdint>
 
 namespace config {
 
-inline constexpr std::size_t fatal_handler_pc = @FATAL_HANDLER_PC@;
+    inline constexpr std::size_t fatal_handler_pc = @FATAL_HANDLER_PC@;
 
-inline constexpr std::size_t ram_size = @RAM_SIZE@;
-inline constexpr std::size_t rom_size = @ROM_SIZE@;
-inline constexpr std::size_t firmware_size = @FIRM_SIZE@;
-inline constexpr std::size_t system_size = @SYS_SIZE@;
+    inline constexpr std::size_t ram_size = @RAM_SIZE@;
+    inline constexpr std::size_t rom_size = @ROM_SIZE@;
+    inline constexpr std::size_t firmware_size = @FIRM_SIZE@;
+    inline constexpr std::size_t input_size = @INPUT_SIZE@;
+    inline constexpr std::size_t input_device_size = @INPUT_DEVICE_SIZE@;
 
-inline constexpr int screen_width = @SCREEN_WIDTH@;
-inline constexpr int screen_height = @SCREEN_HEIGHT@;
+    inline constexpr int screen_width = @SCREEN_WIDTH@;
+    inline constexpr int screen_height = @SCREEN_HEIGHT@;
 
-inline constexpr int fb_size = @FB_WIDTH@ * @FB_HEIGHT@ * sizeof(uint32_t);
-inline constexpr int fb_pitch = @FB_WIDTH@ * sizeof(uint32_t);
-inline constexpr int fb_width = @FB_WIDTH@;
-inline constexpr int fb_height = @FB_HEIGHT@;
+    inline constexpr int fb_size = @FB_SIZE@;
+    inline constexpr int fb_pitch = @FB_PITCH@;
+    inline constexpr int fb_width = @FB_WIDTH@;
+    inline constexpr int fb_height = @FB_HEIGHT@;
 
-inline constexpr const char* firmware_path = "@FIRMWARE_PATH@";
-inline constexpr const char* rom_path = "@ROM_PATH@";
+    inline constexpr const char* firmware_path = "@FIRMWARE_PATH@";
+    inline constexpr const char* rom_path = "@ROM_PATH@";
 
-inline constexpr int cpu_mhz = @CPU_MHZ@;
-inline constexpr int screen_hz = @SCREEN_HZ@;
+    inline constexpr int cpu_mhz = @CPU_MHZ@;
+    inline constexpr int screen_hz = @SCREEN_HZ@;
 
-inline constexpr std::size_t trace_size = @TRACE_SIZE@;
+    inline constexpr std::size_t trace_size = @TRACE_SIZE@;
+
+    inline constexpr uint32_t INPUT_DEVICE_START = @INPUT_DEVICE_START@;
+    inline constexpr uint32_t INPUT_DEVICE_END = @INPUT_DEVICE_END@;
 
 }

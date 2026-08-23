@@ -12,9 +12,10 @@ set(FB_WIDTH 320)
 set(FB_HEIGHT 240)
 
 set(FIRM_SIZE 0x1200)
-set(SYS_SIZE 512)
-set(RAM_SIZE 5242880)
+set(INPUT_SIZE 512)
+set(RAM_SIZE 4096)
 set(ROM_SIZE 0x0800000)
+set(INPUT_DEVICE_SIZE 256)
 
 set(FATAL_HANDLER_PC 0x200)
 set(CPU_MHZ 100)
@@ -24,17 +25,30 @@ set(TRACE_SIZE 32)
 math(EXPR FB_PITCH "${FB_WIDTH} * 4")
 math(EXPR FB_SIZE "${FB_PITCH} * ${FB_HEIGHT}")
 
-set(SYS_START ${FIRM_SIZE})
-math(EXPR FB_START "${SYS_START} + ${SYS_SIZE}")
+set(INPUT_START ${FIRM_SIZE})
+math(EXPR FB_START "${INPUT_START} + ${INPUT_SIZE}")
 math(EXPR FB_LASTPIXEL "${FB_START} + ${FB_SIZE} - 4")
 math(EXPR RAM_START "${FB_START} + ${FB_SIZE}")
 math(EXPR RAM_END "${RAM_START} + ${RAM_SIZE}")
 set(ROM_START ${RAM_END})
 math(EXPR ROM_END "${ROM_START} + ${ROM_SIZE}")
-
+set(INPUT_DEVICE_START ${ROM_END})
+math(EXPR INPUT_DEVICE_END "${INPUT_DEVICE_START} + ${INPUT_DEVICE_SIZE}")
+math(EXPR INPUT_DEVICE_HEAD "${INPUT_DEVICE_END} - 8")
+math(EXPR INPUT_DEVICE_TAIL "${INPUT_DEVICE_END} - 6")
+math(EXPR INPUT_DEVICE_COUNT "${INPUT_DEVICE_END} - 4")
+math(EXPR INPUT_DEVICE_CAPACITY "${INPUT_DEVICE_SIZE} - 8")
 
 set(FIRMWARE_PATH "${CMAKE_BINARY_DIR}/assets/firmware.bin")
 set(ROM_PATH      "${CMAKE_BINARY_DIR}/assets/rom.bin")
+
+set(GAMEPAD_UP 0)
+set(GAMEPAD_RIGHT 1)
+set(GAMEPAD_DOWN 2)
+set(GAMEPAD_LEFT 3)
+set(GAMEPAD_A 4)
+set(GAMEPAD_B 5)
+set(GAMEPAD_PRESSED 7)
 
 configure_file(
     ${CMAKE_CURRENT_SOURCE_DIR}/src/config.hpp.in
@@ -44,6 +58,16 @@ configure_file(
 configure_file(
     ${CMAKE_CURRENT_SOURCE_DIR}/src/config.inc.in
     ${CMAKE_CURRENT_BINARY_DIR}/generated/config.inc
+)
+
+configure_file(
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/gamepad.hpp.in
+    ${CMAKE_CURRENT_BINARY_DIR}/generated/gamepad.hpp
+)
+
+configure_file(
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/gamepad.inc.in
+    ${CMAKE_CURRENT_BINARY_DIR}/generated/gamepad.inc
 )
 
 # Core
@@ -62,6 +86,7 @@ add_library(arcade_core STATIC
     src/core/cpu/RV32I/exec_system.cpp
     src/core/cpu/RV32I/exec_u.cpp
     src/core/display/display.cpp
+    src/core/input/inputDevice.cpp
     src/core/memory/memory.cpp
     src/core/console.cpp
 )
@@ -91,9 +116,12 @@ target_include_directories(arcade_sdl PUBLIC
 
 # Header-only integrations
 add_library(arcade_integrations INTERFACE)
-
 target_include_directories(arcade_integrations INTERFACE
     ${CMAKE_CURRENT_SOURCE_DIR}/src/integrations
+)
+target_include_directories(arcade_integrations INTERFACE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_BINARY_DIR}/generated
 )
 
 # Dependencies

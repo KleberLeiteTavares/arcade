@@ -11,6 +11,7 @@ enum class ExecutionResult
     OK,
 
     ILLEGAL_INSTRUCTION,
+    ILLEGAL_MEMX,
 
     INSTRUCTION_ACCESS_FAULT,
     INSTRUCTION_MISALIGNED,
@@ -22,8 +23,8 @@ enum class ExecutionResult
     STORE_MISALIGNED,
 
     BREAKPOINT,
-    ECALL,
-    EBREAK
+    EBREAK,
+    ECALL
 };
 
 struct Execution
