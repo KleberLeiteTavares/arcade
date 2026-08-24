@@ -1,10 +1,11 @@
 #pragma once
 
-#include "sdl/sdlEnvironment.hpp"
+#include "sdl/environment/environment.hpp"
 
 #include <memory>
 
-namespace SDLBootstrap {
+namespace SDLBootstrap
+{
     std::unique_ptr<Environment> makeEnvironment()
     {
         return std::make_unique<SDLEnvironment>();

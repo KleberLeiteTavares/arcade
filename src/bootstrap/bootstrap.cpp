@@ -1,8 +1,14 @@
 #include "bootstrap/bootstrap.hpp"
 
-#include <config.hpp>
-#include <sdl/sdlBootstrap.hpp>
-#include <integration/environment.hpp>
+#include <consts/cpu.hpp>
+#include <consts/framebuffer.hpp>
+#include <consts/screen.hpp>
+#include <consts/memory.hpp>
+#include <consts/source.hpp>
+
+#include <integration/environment/environment.hpp>
+
+#include <sdl/bootstrap/bootstrap.hpp>
 
 #include <core/cpu/cpu.hpp>
 #include <core/cpu/state.hpp>
@@ -24,7 +30,6 @@
 
 #include <utility>
 #include <cstdint>
-#include <unordered_map>
 #include <memory>
 #include <vector>
 #include <iostream>
@@ -64,58 +69,52 @@ void tryLoadBinary(
 std::unique_ptr<Memory> setupMemory()
 {
     MemorySection firmwareMemorySection = {
-        .base = 0,
-        .size = config::firmware_size,
+        .base = Config::Memory::FIRMWARE_START,
+        .size = Config::Memory::FIRMWARE_SIZE,
         .id = MemorySectionId::FIRMWARE,
         .machinePermissions = { .read = true, .write = false, .execute = true },
         .userPermissions = { .read = false, .write = false, .execute = false }
     };
-    uint32_t memorySize = config::firmware_size;
 
     MemorySection inputMemorySection = {
-        .base = memorySize,
-        .size = config::input_size,
+        .base = Config::Memory::INPUT_START,
+        .size = Config::Memory::INPUT_SIZE,
         .id = MemorySectionId::INPUT,
         .machinePermissions = { .read = true, .write = true, .execute = false },
         .userPermissions = { .read = true, .write = false, .execute = false }
     };
-    memorySize += config::input_size;
 
     MemorySection framebufferMemorySection = {
-        .base = memorySize,
-        .size = config::fb_size,
+        .base = Config::Memory::FRAMEBUFFER_START,
+        .size = Config::Memory::FRAMEBUFFER_SIZE,
         .id = MemorySectionId::FRAMEBUFFER,
         .machinePermissions = { .read = true, .write = true, .execute = false },
         .userPermissions = { .read = false, .write = true, .execute = false }
     };
-    memorySize += config::fb_size;
 
     MemorySection ramMemorySection = {
-        .base = memorySize,
-        .size = config::ram_size,
+        .base = Config::Memory::RAM_START,
+        .size = Config::Memory::RAM_SIZE,
         .id = MemorySectionId::RAM,
         .machinePermissions = { .read = true, .write = true, .execute = false },
         .userPermissions = { .read = true, .write = true, .execute = false }
     };
-    memorySize += config::ram_size;
 
     MemorySection romMemorySection = {
-        .base = memorySize,
-        .size = config::rom_size,
+        .base = Config::Memory::ROM_START,
+        .size = Config::Memory::ROM_SIZE,
         .id = MemorySectionId::ROM,
         .machinePermissions = { .read = true, .write = true, .execute = true },
         .userPermissions = { .read = false, .write = false, .execute = true }
     };
-    memorySize += config::rom_size;
 
     MemorySection inputDeviceMemorySection = {
-        .base = memorySize,
-        .size = config::input_device_size,
+        .base = Config::Memory::INPUT_DEVICE_START,
+        .size = Config::Memory::INPUT_DEVICE_SIZE,
         .id = MemorySectionId::INPUT_DEVICE,
         .machinePermissions = { .read = true, .write = true, .execute = false },
         .userPermissions = { .read = false, .write = false, .execute = false }
     };
-    memorySize += config::input_device_size;
 
     std::vector<MemorySection> memorySections = {
         firmwareMemorySection,
@@ -127,7 +126,7 @@ std::unique_ptr<Memory> setupMemory()
     };
 
     auto memory = std::make_unique<Memory>(
-        memorySize,
+        Config::Memory::MEMORY_SIZE,
         std::move(memorySections)
     );
 
@@ -141,12 +140,8 @@ std::unique_ptr<Display> setupDisplay(
     Environment& environment
 )
 {
-    auto display = std::make_unique<Display>(
-        memory,
-        memory.section(MemorySectionId::FRAMEBUFFER),
-        environment
-    );
-
+    auto display = std::make_unique<Display>(memory, environment);
+    
     std::cout << "\t[*] Initialized display!" << std::endl;
 
     return display;
@@ -154,10 +149,10 @@ std::unique_ptr<Display> setupDisplay(
 
 void setupFirmware(Memory& memory)
 {
-    std::cout << "\t[-] Loading Firmware at: \"" << config::firmware_path << "\"" << std::endl;
+    std::cout << "\t[-] Loading Firmware at: \"" << Config::Source::FIRMWARE_PATH << "\"" << std::endl;
 
     tryLoadBinary(
-        config::firmware_path,
+        Config::Source::FIRMWARE_PATH,
         memory.section(MemorySectionId::FIRMWARE),
         memory
     );
@@ -167,10 +162,10 @@ void setupFirmware(Memory& memory)
 
 void setupROM(Memory& memory)
 {
-    std::cout << "\t[-] Loading ROM at: \"" << config::rom_path << "\"" << std::endl;
+    std::cout << "\t[-] Loading ROM at: \"" << Config::Source::ROM_PATH << "\"" << std::endl;
 
     tryLoadBinary(
-        config::rom_path,
+        Config::Source::ROM_PATH,
         memory.section(MemorySectionId::ROM),
         memory
     );
@@ -180,10 +175,7 @@ void setupROM(Memory& memory)
 
 std::unique_ptr<InputDevice> setupInputDevice(Memory& memory)
 {
-    return std::make_unique<InputDevice>(
-        memory.section(MemorySectionId::INPUT_DEVICE),
-        memory
-    );
+    return std::make_unique<InputDevice>(memory);
 }
 
 std::pair<

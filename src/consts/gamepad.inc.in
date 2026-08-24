@@ -7,4 +7,3 @@
 .equ GAMEPAD_LEFT,      @GAMEPAD_LEFT@
 .equ GAMEPAD_A,         @GAMEPAD_A@
 .equ GAMEPAD_B,         @GAMEPAD_B@
-.equ GAMEPAD_PRESSED,   @GAMEPAD_PRESSED@

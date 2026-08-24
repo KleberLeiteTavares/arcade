@@ -1,4 +1,6 @@
-.include "config.inc"
+.include "consts/gamepad.inc"
+.include "consts/memory.inc"
+.include "consts/input.inc"
 
 .section .text
 .global _start

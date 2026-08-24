@@ -2,8 +2,8 @@
 
 #include <SDL2/SDL.h>
 
-#include <integration/input.hpp>
-#include <integration/environment.hpp>
+#include <integration/input/input.hpp>
+#include <integration/environment/environment.hpp>
 
 #include <cstdint>
 #include <queue>
@@ -24,6 +24,7 @@ public:
     ~SDLEnvironment();
 
     void draw(uint32_t* framebuffer, std::size_t pitch) override;
+
     void update() override;
     bool pollInputEvent(InputEvent* event) override;
     bool shouldExit() override;

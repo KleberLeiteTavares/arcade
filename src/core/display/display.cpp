@@ -1,6 +1,8 @@
 #include "core/display/display.hpp"
 
-#include <config.hpp>
+#include <consts/framebuffer.hpp>
+#include <consts/memory.hpp>
+#include <integration/environment/environment.hpp>
 
 #include "core/memory/memory.hpp"
 
@@ -9,17 +11,15 @@
 
 Display::Display(
     Memory& memory,
-    MemorySection& framebufferMemorySection,
     Environment& environment
 ) : memory(memory),
-    framebufferMemorySection(framebufferMemorySection),
     environment(environment)
 {}
 
 void Display::present()
 {
     environment.draw(
-        memory.ptr32(framebufferMemorySection.base),
-        config::fb_pitch
+        memory.ptr32(Config::Memory::FRAMEBUFFER_START),
+        Config::Framebuffer::FRAMEBUFFER_PITCH
     );
 }

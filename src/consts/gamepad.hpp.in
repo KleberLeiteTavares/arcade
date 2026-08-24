@@ -1,0 +1,15 @@
+// CMake Auto-Generated
+
+#pragma once
+
+#include <cstdint>
+
+namespace Config::Gamepad
+{
+    constexpr uint32_t GAMEPAD_UP       = @GAMEPAD_UP@;
+    constexpr uint32_t GAMEPAD_RIGHT    = @GAMEPAD_RIGHT@;
+    constexpr uint32_t GAMEPAD_DOWN     = @GAMEPAD_DOWN@;
+    constexpr uint32_t GAMEPAD_LEFT     = @GAMEPAD_LEFT@;
+    constexpr uint32_t GAMEPAD_A        = @GAMEPAD_A@;
+    constexpr uint32_t GAMEPAD_B        = @GAMEPAD_B@;
+}

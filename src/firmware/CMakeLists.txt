@@ -22,9 +22,6 @@ foreach(source ${FIRMWARE_SOURCES})
             -I${CMAKE_BINARY_DIR}/generated
             -c ${CMAKE_CURRENT_SOURCE_DIR}/${source}
             -o ${object}
-        DEPENDS
-            ${CMAKE_CURRENT_SOURCE_DIR}/${source}
-            ${CMAKE_BINARY_DIR}/generated/config.inc
     )
 
     list(APPEND FIRMWARE_OBJECTS ${object})

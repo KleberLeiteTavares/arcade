@@ -1,0 +1,12 @@
+// CMake Auto-Generated
+
+#pragma once
+
+#include <cstdint>
+
+namespace Config::Framebuffer
+{
+    constexpr uint32_t FRAMEBUFFER_PITCH    = @FRAMEBUFFER_PITCH@;
+    constexpr uint32_t FRAMEBUFFER_WIDTH    = @FRAMEBUFFER_WIDTH@;
+    constexpr uint32_t FRAMEBUFFER_HEIGHT   = @FRAMEBUFFER_HEIGHT@;
+}

@@ -1,0 +1,13 @@
+// CMake Auto-Generated
+
+#pragma once
+
+#include <cstdint>
+
+namespace Config::Input
+{
+    constexpr uint32_t INPUT_DEVICE_HEAD        = @INPUT_DEVICE_HEAD@;
+    constexpr uint32_t INPUT_DEVICE_TAIL        = @INPUT_DEVICE_TAIL@;
+    constexpr uint32_t INPUT_DEVICE_COUNT       = @INPUT_DEVICE_COUNT@;
+    constexpr uint32_t INPUT_DEVICE_CAPACITY    = @INPUT_DEVICE_CAPACITY@;
+}

@@ -1,0 +1,11 @@
+// CMake Auto-Generated
+
+#pragma once
+
+#include <cstdint>
+
+namespace Config::Source
+{
+    const char* FIRMWARE_PATH       = "@FIRMWARE_PATH@";
+    const char* ROM_PATH            = "@ROM_PATH@";
+}

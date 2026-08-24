@@ -1,0 +1,9 @@
+// CMake Auto-Generated
+
+#include <cstdint>
+
+namespace Config::Interrupts
+{
+    constexpr uint32_t INPUT_MASK       = @INPUT_MASK@u;
+    constexpr uint32_t INPUT_CAUSE      = @INPUT_CAUSE@;
+}

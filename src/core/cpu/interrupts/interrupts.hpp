@@ -1,5 +1,7 @@
 #pragma once
 
+#include <consts/interrupts.hpp>
+
 #include <cstdint>
 #include <array>
 
@@ -11,11 +13,7 @@ namespace Interrupt
         uint32_t cause;
     };
 
-    constexpr Definition INPUT { 1u << 11, 11 };
-    constexpr Definition TIMER   { 1u << 7,   7 };
+    constexpr Definition INPUT { Config::Interrupts::INPUT_MASK, Config::Interrupts::INPUT_CAUSE };
 
-    constexpr std::array<Definition, 3> ALL_INTERRUPTS = {
-        INPUT,
-        TIMER
-    };
+    constexpr std::array<Definition, 1> ALL_INTERRUPTS = { INPUT };
 }
