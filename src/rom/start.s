@@ -22,6 +22,7 @@ start_game:
 
     call draw_line
 loop:
+    wfi
     j loop
 
 # params:

@@ -132,7 +132,12 @@ void CPU::step()
 
     // Interrupts
     uint32_t mcause = csr.pendingInterrupt();
-    if(mcause != 0)
+    bool hasInterrupt = mcause != 0;
+
+    if(state.waitingForInterrupt && !hasInterrupt)
+        return;
+
+    if(hasInterrupt)
     {
         takeInterrupt(mcause);
         

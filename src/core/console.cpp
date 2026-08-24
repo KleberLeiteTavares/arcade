@@ -33,6 +33,12 @@ void Console::processInstructions()
         cpu->step();
 }
 
+void Console::processVblank()
+{
+    cpu->raiseInterrupt(Interrupt::VBLANK.mask);
+    display->present();
+}
+
 void Console::loop()
 {   
     while(true)
@@ -44,7 +50,6 @@ void Console::loop()
 
         processInputs();
         processInstructions();
-
-        display->present();
+        processVblank();
     }
 }

@@ -74,7 +74,7 @@ interrupt_handler:
     slli t0, t0, 1
     srli t0, t0, 1
 
-    li t1, 11
+    li t1, INPUT_CAUSE
     beq t0, t1, gamepad_interrupt_handler
 
     lw t0,  0(sp)

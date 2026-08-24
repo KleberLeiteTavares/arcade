@@ -30,6 +30,10 @@ Execution ExecutorRV32I_SYSTEM::execute(const ExecutionContext& ctx)
             // ECALL
             case 0x000:
                 return { .state = newState, .result = ExecutionResult::ECALL };
+
+            case 0x105:
+                newState.waitingForInterrupt = true;
+                return { .state = newState, .result = ExecutionResult::OK };
             
             // MRET
             case 0x302: {

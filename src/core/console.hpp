@@ -21,6 +21,7 @@ private:
 
     void processInputs();
     void processInstructions();
+    void processVblank();
 
 public:
     explicit Console(
