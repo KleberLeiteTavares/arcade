@@ -1,0 +1,3 @@
+# CMake Auto-Generated
+
+.equ CPU_MHZ,       @CPU_MHZ@

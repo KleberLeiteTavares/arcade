@@ -1,6 +1,6 @@
 #pragma once
 
-#include <integration/environment.hpp>
+#include <integration/environment/environment.hpp>
 
 #include "core/cpu/cpu.hpp"
 #include "core/input/inputDevice.hpp"
@@ -18,6 +18,9 @@ private:
     std::unique_ptr<Decoder> decoder;
     std::unique_ptr<InputDevice> input;
     std::unique_ptr<CPU> cpu;
+
+    void processInputs();
+    void processInstructions();
 
 public:
     explicit Console(

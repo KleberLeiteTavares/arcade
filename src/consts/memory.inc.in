@@ -1,0 +1,22 @@
+# CMake Auto-Generated
+
+.equ RAM_SIZE,              @RAM_SIZE@
+.equ ROM_SIZE,              @ROM_SIZE@
+.equ FIRMWARE_SIZE,         @FIRMWARE_SIZE@
+.equ INPUT_SIZE,            @INPUT_SIZE@
+.equ INPUT_DEVICE_SIZE,     @INPUT_DEVICE_SIZE@
+.equ FRAMEBUFFER_SIZE,      @FRAMEBUFFER_SIZE@
+.equ MEMORY_SIZE,           @MEMORY_SIZE@
+
+.equ RAM_START,             @RAM_START@
+.equ RAM_END,               @RAM_END@
+.equ ROM_START,             @ROM_START@
+.equ ROM_END,               @ROM_END@
+.equ FIRMWARE_START,        @FIRMWARE_START@
+.equ FIRMWARE_END,          @FIRMWARE_END@
+.equ INPUT_START,           @INPUT_START@
+.equ INPUT_END,             @INPUT_END@
+.equ INPUT_DEVICE_START,    @INPUT_DEVICE_START@
+.equ INPUT_DEVICE_END,      @INPUT_DEVICE_END@
+.equ FRAMEBUFFER_START,     @FRAMEBUFFER_START@
+.equ FRAMEBUFFER_END,       @FRAMEBUFFER_END@

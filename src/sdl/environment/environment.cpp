@@ -1,11 +1,12 @@
-#include "sdlEnvironment.hpp"
+#include "sdl/environment/environment.hpp"
 
 #include <SDL2/SDL.h>
 
-#include <integration/input.hpp>
-#include <integration/environment.hpp>
-#include <config.hpp>
-#include <gamepad.hpp>
+#include <integration/input/input.hpp>
+#include <integration/environment/environment.hpp>
+#include <consts/screen.hpp>
+#include <consts/gamepad.hpp>
+#include <consts/framebuffer.hpp>
 
 #include <iostream>
 #include <cstdint>
@@ -19,8 +20,8 @@ SDLEnvironment::SDLEnvironment()
         "Arcade",
         SDL_WINDOWPOS_CENTERED,
         SDL_WINDOWPOS_CENTERED,
-        config::screen_width,
-        config::screen_height,
+        Config::Screen::SCREEN_WIDTH,
+        Config::Screen::SCREEN_HEIGHT,
         0
     );
     if (!window)
@@ -38,8 +39,8 @@ SDLEnvironment::SDLEnvironment()
         renderer,
         SDL_PIXELFORMAT_RGB888,
         SDL_TEXTUREACCESS_STREAMING,
-        config::fb_width,
-        config::fb_height
+        Config::Framebuffer::FRAMEBUFFER_WIDTH,
+        Config::Framebuffer::FRAMEBUFFER_HEIGHT
     );
     if (!texture)
         throw std::runtime_error(SDL_GetError());
@@ -74,42 +75,42 @@ void SDLEnvironment::processKey(uint32_t scancode, bool keyDown)
     {
         case SDL_SCANCODE_W:
             inputEventsBuffer.push({
-                Gamepad::GAMEPAD_UP,
+                Config::Gamepad::GAMEPAD_UP,
                 inputType
             });
             break;
 
         case SDL_SCANCODE_S:
             inputEventsBuffer.push({
-                Gamepad::GAMEPAD_DOWN,
+                Config::Gamepad::GAMEPAD_DOWN,
                 inputType
             });
             break;
 
         case SDL_SCANCODE_A:
             inputEventsBuffer.push({
-                Gamepad::GAMEPAD_LEFT,
+                Config::Gamepad::GAMEPAD_LEFT,
                 inputType
             });
             break;
 
         case SDL_SCANCODE_D:
             inputEventsBuffer.push({
-                Gamepad::GAMEPAD_RIGHT,
+                Config::Gamepad::GAMEPAD_RIGHT,
                 inputType
             });
             break;
 
         case SDL_SCANCODE_I:
             inputEventsBuffer.push({
-                Gamepad::GAMEPAD_A,
+                Config::Gamepad::GAMEPAD_A,
                 inputType
             });
             break;
 
         case SDL_SCANCODE_O:
             inputEventsBuffer.push({
-                Gamepad::GAMEPAD_B,
+                Config::Gamepad::GAMEPAD_B,
                 inputType
             });
             break;

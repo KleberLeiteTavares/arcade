@@ -4,43 +4,10 @@ project(Arcade LANGUAGES CXX)
 
 find_package(SDL2 REQUIRED)
 
-set(SCREEN_WIDTH 640)
-set(SCREEN_HEIGHT 480)
-set(SCREEN_HZ 60)
-
-set(FB_WIDTH 320)
-set(FB_HEIGHT 240)
-
-set(FIRM_SIZE 0x1200)
-set(INPUT_SIZE 512)
-set(RAM_SIZE 4096)
-set(ROM_SIZE 0x0800000)
-set(INPUT_DEVICE_SIZE 256)
-
-set(FATAL_HANDLER_PC 0x200)
-set(CPU_MHZ 100)
-
-set(TRACE_SIZE 32)
-
-math(EXPR FB_PITCH "${FB_WIDTH} * 4")
-math(EXPR FB_SIZE "${FB_PITCH} * ${FB_HEIGHT}")
-
-set(INPUT_START ${FIRM_SIZE})
-math(EXPR FB_START "${INPUT_START} + ${INPUT_SIZE}")
-math(EXPR FB_LASTPIXEL "${FB_START} + ${FB_SIZE} - 4")
-math(EXPR RAM_START "${FB_START} + ${FB_SIZE}")
-math(EXPR RAM_END "${RAM_START} + ${RAM_SIZE}")
-set(ROM_START ${RAM_END})
-math(EXPR ROM_END "${ROM_START} + ${ROM_SIZE}")
-set(INPUT_DEVICE_START ${ROM_END})
-math(EXPR INPUT_DEVICE_END "${INPUT_DEVICE_START} + ${INPUT_DEVICE_SIZE}")
-math(EXPR INPUT_DEVICE_HEAD "${INPUT_DEVICE_END} - 8")
-math(EXPR INPUT_DEVICE_TAIL "${INPUT_DEVICE_END} - 6")
-math(EXPR INPUT_DEVICE_COUNT "${INPUT_DEVICE_END} - 4")
-math(EXPR INPUT_DEVICE_CAPACITY "${INPUT_DEVICE_SIZE} - 8")
-
-set(FIRMWARE_PATH "${CMAKE_BINARY_DIR}/assets/firmware.bin")
-set(ROM_PATH      "${CMAKE_BINARY_DIR}/assets/rom.bin")
+# ====================== GENERATED ======================
+set(FRAMEBUFFER_WIDTH 320)
+set(FRAMEBUFFER_HEIGHT 240)
+math(EXPR FRAMEBUFFER_PITCH "${FRAMEBUFFER_WIDTH} * 4")
 
 set(GAMEPAD_UP 0)
 set(GAMEPAD_RIGHT 1)
@@ -50,26 +17,75 @@ set(GAMEPAD_A 4)
 set(GAMEPAD_B 5)
 set(GAMEPAD_PRESSED 7)
 
-configure_file(
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/config.hpp.in
-    ${CMAKE_CURRENT_BINARY_DIR}/generated/config.hpp
+set(RAM_SIZE 4096)
+set(ROM_SIZE 0x0800000)
+set(FIRMWARE_SIZE 0x1200)
+set(INPUT_SIZE 512)
+set(INPUT_DEVICE_SIZE 256)
+math(EXPR FRAMEBUFFER_SIZE "${FRAMEBUFFER_WIDTH} * ${FRAMEBUFFER_HEIGHT} * 4")
+
+set(FIRMWARE_START 0)
+set(FIRMWARE_END ${FIRMWARE_SIZE})
+set(INPUT_START ${FIRMWARE_END})
+math(EXPR INPUT_END "${INPUT_START} + ${INPUT_SIZE}")
+set(RAM_START ${INPUT_END})
+math(EXPR RAM_END "${RAM_START} + ${RAM_SIZE}")
+set(ROM_START ${RAM_END})
+math(EXPR ROM_END "${ROM_END} + ${ROM_SIZE}")
+set(INPUT_DEVICE_START ${ROM_END})
+math(EXPR INPUT_DEVICE_END "${INPUT_DEVICE_START} + ${INPUT_DEVICE_SIZE}")
+set(FRAMEBUFFER_START ${INPUT_DEVICE_END})
+math(EXPR FRAMEBUFFER_END "${FRAMEBUFFER_START} + ${FRAMEBUFFER_SIZE}")
+SET(MEMORY_SIZE ${FRAMEBUFFER_END})
+
+set(SCREEN_WIDTH 640)
+set(SCREEN_HEIGHT 480)
+set(SCREEN_HZ 60)
+
+set(FIRMWARE_PATH "${CMAKE_BINARY_DIR}/assets/firmware.bin")
+set(ROM_PATH      "${CMAKE_BINARY_DIR}/assets/rom.bin")
+
+set(CPU_MHZ 100)
+math(EXPR INSTRUCTIONS_PER_FRAME "${CPU_MHZ} * 10000 / ${SCREEN_HZ}")
+
+set(INPUT_CAUSE 11)
+math(EXPR INPUT_MASK "1 << ${INPUT_CAUSE}")
+
+math(EXPR INPUT_DEVICE_HEAD "${INPUT_DEVICE_END} - 8")
+math(EXPR INPUT_DEVICE_TAIL "${INPUT_DEVICE_END} - 6")
+math(EXPR INPUT_DEVICE_COUNT "${INPUT_DEVICE_END} - 4")
+math(EXPR INPUT_DEVICE_CAPACITY "${INPUT_DEVICE_END} - 8")
+
+set(GENERATED_FILES
+    cpu.hpp
+    cpu.inc
+    framebuffer.hpp
+    framebuffer.inc
+    gamepad.hpp
+    gamepad.inc
+    input.hpp
+    input.inc
+    interrupts.hpp
+    interrupts.inc
+    memory.hpp
+    memory.inc
+    screen.hpp
+    screen.inc
+    source.hpp
 )
 
-configure_file(
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/config.inc.in
-    ${CMAKE_CURRENT_BINARY_DIR}/generated/config.inc
-)
+file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/generated)
 
-configure_file(
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/gamepad.hpp.in
-    ${CMAKE_CURRENT_BINARY_DIR}/generated/gamepad.hpp
-)
+foreach(FILE IN LISTS GENERATED_FILES)
+    configure_file(
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/consts/${FILE}.in
+        ${CMAKE_CURRENT_BINARY_DIR}/generated/consts/${FILE}
+    )
+endforeach()
+# ====================== GENERATED ======================
 
-configure_file(
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/gamepad.inc.in
-    ${CMAKE_CURRENT_BINARY_DIR}/generated/gamepad.inc
-)
 
+# ====================== SOURCE ======================
 # Core
 add_library(arcade_core STATIC
     src/core/cpu/cpu.cpp
@@ -105,9 +121,9 @@ target_include_directories(arcade_bootstrap PUBLIC
     ${CMAKE_CURRENT_BINARY_DIR}/generated
 )
 
-# SDL integration
+# SDL
 add_library(arcade_sdl STATIC
-    src/sdl/sdlEnvironment.cpp
+    src/sdl/environment/environment.cpp
 )
 target_include_directories(arcade_sdl PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src
@@ -162,3 +178,4 @@ add_subdirectory(
 add_subdirectory(
     ${CMAKE_CURRENT_SOURCE_DIR}/src/rom
 )
+# ====================== SOURCE ======================

@@ -1,0 +1,11 @@
+// CMake Auto-Generated
+
+#pragma once
+
+#include <cstdint>
+
+namespace Config::CPU
+{
+    constexpr uint32_t CPU_MHZ                  = @CPU_MHZ@;
+    constexpr uint32_t INSTRUCTIONS_PER_FRAME   = @INSTRUCTIONS_PER_FRAME@;
+}

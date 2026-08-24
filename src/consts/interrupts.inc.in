@@ -1,0 +1,4 @@
+# CMake Auto-Generated
+
+.equ INPUT_MASK,        @INPUT_MASK@
+.equ INPUT_CAUSE,       @INPUT_CAUSE@

@@ -2,23 +2,19 @@
 
 #include "core/memory/memory.hpp"
 
-#include <integration/input.hpp>
+#include <integration/input/input.hpp>
 
 #include <cstdint>
 
 class InputDevice {
 private:
-    MemorySection& mmioSection;
     Memory& memory;
 
     static uint8_t encode(const InputEvent& event);
 
 public:
-    explicit InputDevice(
-        MemorySection& mmioSection,
-        Memory& memory
-    ) : mmioSection(mmioSection),
-        memory(memory)
+    explicit InputDevice(Memory& memory)
+      : memory(memory)
     {}
 
     void setup();

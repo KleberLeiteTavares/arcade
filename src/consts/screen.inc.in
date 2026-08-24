@@ -1,0 +1,5 @@
+# CMake Auto-Generated
+
+.equ SCREEN_WIDTH,      @SCREEN_WIDTH@
+.equ SCREEN_HEIGHT,     @SCREEN_HEIGHT@
+.equ SCREEN_HZ,         @SCREEN_HZ@

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "input.hpp"
+#include "integration/input/input.hpp"
 
 #include <cstdint>
 
