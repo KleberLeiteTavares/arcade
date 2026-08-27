@@ -2,7 +2,7 @@ ENTRY(_start)
 
 MEMORY
 {
-    ROM (rx) : ORIGIN = 0x54B400, LENGTH = 0x0800000
+    ROM (rx) : ORIGIN = 0x2402, LENGTH = 0x0800000
 }
 
 SECTIONS

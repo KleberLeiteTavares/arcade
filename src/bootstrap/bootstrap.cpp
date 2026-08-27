@@ -38,7 +38,8 @@
 
 void tryLoadBinary(
     const char* filename,
-    MemorySection& memorySection,
+    uint32_t base,
+    uint32_t size,
     Memory& memory
 )
 {
@@ -47,9 +48,9 @@ void tryLoadBinary(
     if (!file)
         throw std::runtime_error("Cannot find binary file!");
 
-    const std::streamsize size = file.tellg();
+    const std::streamsize fileSize = file.tellg();
 
-    if (size < 0 || size % sizeof(uint32_t) != 0 || size > memorySection.size)
+    if (fileSize < 0 || fileSize % sizeof(uint32_t) != 0 || fileSize > size)
     {
         std::cout << size << std::endl;
         throw std::runtime_error("Invalid binary file!");
@@ -58,8 +59,8 @@ void tryLoadBinary(
     file.seekg(0, std::ios::beg);
 
     file.read(
-        reinterpret_cast<char*>(memory.ptr32(memorySection.base)),
-        size
+        reinterpret_cast<char*>(memory.ptr32(base)),
+        fileSize
     );
 
     if (!file)
@@ -68,71 +69,60 @@ void tryLoadBinary(
 
 std::unique_ptr<Memory> setupMemory()
 {
-    MemorySection firmwareMemorySection = {
-        .base = Config::Memory::FIRMWARE_START,
-        .size = Config::Memory::FIRMWARE_SIZE,
-        .id = MemorySectionId::FIRMWARE,
-        .machinePermissions = { .read = true, .write = false, .execute = true },
-        .userPermissions = { .read = false, .write = false, .execute = false }
-    };
+    MemoryBuilder memoryBuilder(Config::Memory::MEMORY_SIZE);
 
-    MemorySection inputMemorySection = {
-        .base = Config::Memory::INPUT_START,
-        .size = Config::Memory::INPUT_SIZE,
-        .id = MemorySectionId::INPUT,
-        .machinePermissions = { .read = true, .write = true, .execute = false },
-        .userPermissions = { .read = true, .write = false, .execute = false }
-    };
+    memoryBuilder.writeRegionPermissions(
+        Config::Memory::FIRMWARE_START,
+        Config::Memory::FIRMWARE_SIZE,
+        MemoryPermission::RX,
+        MemoryPermission::None
+    );
 
-    MemorySection framebufferMemorySection = {
-        .base = Config::Memory::FRAMEBUFFER_START,
-        .size = Config::Memory::FRAMEBUFFER_SIZE,
-        .id = MemorySectionId::FRAMEBUFFER,
-        .machinePermissions = { .read = true, .write = true, .execute = false },
-        .userPermissions = { .read = false, .write = true, .execute = false }
-    };
+    memoryBuilder.writeRegionPermissions(
+        Config::Memory::INPUT_START,
+        Config::Memory::INPUT_SIZE,
+        MemoryPermission::RW,
+        MemoryPermission::R
+    );
 
-    MemorySection ramMemorySection = {
-        .base = Config::Memory::RAM_START,
-        .size = Config::Memory::RAM_SIZE,
-        .id = MemorySectionId::RAM,
-        .machinePermissions = { .read = true, .write = true, .execute = false },
-        .userPermissions = { .read = true, .write = true, .execute = false }
-    };
+    memoryBuilder.writeRegionPermissions(
+        Config::Memory::FRAMEBUFFER_START,
+        Config::Memory::FRAMEBUFFER_SIZE,
+        MemoryPermission::W,
+        MemoryPermission::W
+    );
 
-    MemorySection romMemorySection = {
-        .base = Config::Memory::ROM_START,
-        .size = Config::Memory::ROM_SIZE,
-        .id = MemorySectionId::ROM,
-        .machinePermissions = { .read = true, .write = true, .execute = true },
-        .userPermissions = { .read = false, .write = false, .execute = true }
-    };
+    memoryBuilder.writeRegionPermissions(
+        Config::Memory::RAM_START,
+        Config::Memory::RAM_SIZE,
+        MemoryPermission::RW,
+        MemoryPermission::RW
+    );
 
-    MemorySection inputDeviceMemorySection = {
-        .base = Config::Memory::INPUT_DEVICE_START,
-        .size = Config::Memory::INPUT_DEVICE_SIZE,
-        .id = MemorySectionId::INPUT_DEVICE,
-        .machinePermissions = { .read = true, .write = true, .execute = false },
-        .userPermissions = { .read = false, .write = false, .execute = false }
-    };
+    memoryBuilder.writeRegionPermissions(
+        Config::Memory::ROM_START,
+        Config::Memory::ROM_SIZE,
+        MemoryPermission::RWX,
+        MemoryPermission::X
+    );
 
-    std::vector<MemorySection> memorySections = {
-        firmwareMemorySection,
-        inputMemorySection,
-        framebufferMemorySection,
-        ramMemorySection,
-        romMemorySection,
-        inputDeviceMemorySection
-    };
+    memoryBuilder.writeRegionPermissions(
+        Config::Memory::INPUT_DEVICE_START,
+        Config::Memory::INPUT_DEVICE_SIZE,
+        MemoryPermission::RW,
+        MemoryPermission::None
+    );
 
-    auto memory = std::make_unique<Memory>(
-        Config::Memory::MEMORY_SIZE,
-        std::move(memorySections)
+    memoryBuilder.writeRegionPermissions(
+        Config::Memory::SYSTEM_START,
+        Config::Memory::SYSTEM_SIZE,
+        MemoryPermission::RW,
+        MemoryPermission::RW
     );
 
     std::cout << "[*] Initialized memory..." << std::endl;
 
-    return memory;
+    return std::move(memoryBuilder.build());
 }
 
 std::unique_ptr<Display> setupDisplay(
@@ -153,7 +143,8 @@ void setupFirmware(Memory& memory)
 
     tryLoadBinary(
         Config::Source::FIRMWARE_PATH,
-        memory.section(MemorySectionId::FIRMWARE),
+        Config::Memory::FIRMWARE_START,
+        Config::Memory::FIRMWARE_SIZE,
         memory
     );
 
@@ -166,7 +157,8 @@ void setupROM(Memory& memory)
 
     tryLoadBinary(
         Config::Source::ROM_PATH,
-        memory.section(MemorySectionId::ROM),
+        Config::Memory::ROM_START,
+        Config::Memory::ROM_SIZE,
         memory
     );
 
@@ -237,8 +229,6 @@ Console Bootstrap::makeConsole()
         std::move(inputDevice),
         std::move(env)
     );
-
-    console.setup();
 
     std::cout << "[*] Initialized Console!" << std::endl;
     std::cout << "[*] Bootstrap completed!" << std::endl << std::endl;

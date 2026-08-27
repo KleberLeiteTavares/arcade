@@ -31,8 +31,10 @@ Execution ExecutorRV32I_SYSTEM::execute(const ExecutionContext& ctx)
             case 0x000:
                 return { .state = newState, .result = ExecutionResult::ECALL };
 
+            // WFI
             case 0x105:
                 newState.waitingForInterrupt = true;
+                newState.pc = state.pc + 4;
                 return { .state = newState, .result = ExecutionResult::OK };
             
             // MRET

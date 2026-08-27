@@ -23,67 +23,30 @@ Execution ExecutorRV32I_S::execute(const ExecutionContext& ctx)
     switch(funct3)
     {
         // SB
-        case 0b000: {
-            std::optional<MemoryView> fetch = memory.getView(address, 1);
-            if(!fetch)
-                return { .state = newState, .result = ExecutionResult::STORE_ACCESS_FAULT };
+        case 0b000:
+            if(memory.write8(address, state.regs[rs2], state.mode) != MemoryAccessResult::OK)
+                return throwExecutionError(ExecutionResult::STORE_ACCESS_FAULT);
             
-            MemoryView view = *fetch;
-            MemoryPermissions permissions = state.mode == PrivilegeMode::U ? view.userPermissions : view.machinePermissions;
-            if(permissions.write == false)
-                return { .state = newState, .result = ExecutionResult::STORE_ACCESS_FAULT };
-
-            if(memory.write8(view, state.regs[rs2]) != MemoryAccessResult::OK)
-                return { .state = newState, .result = ExecutionResult::STORE_ACCESS_FAULT };
-
             break;
-        }
         
         // SH
-        case 0b001: {
-            std::optional<MemoryView> fetch = memory.getView(address, 2);
-            if(!fetch)
-                return { .state = newState, .result = ExecutionResult::STORE_ACCESS_FAULT };
+        case 0b001:
+            if(memory.write16(address, state.regs[rs2], state.mode) != MemoryAccessResult::OK)
+                return throwExecutionError(ExecutionResult::STORE_ACCESS_FAULT);
             
-            MemoryView view = *fetch;
-            MemoryPermissions permissions = state.mode == PrivilegeMode::U ? view.userPermissions : view.machinePermissions;
-            if(permissions.write == false)
-                return { .state = newState, .result = ExecutionResult::STORE_ACCESS_FAULT };
-
-            MemoryAccessResult result = memory.write16(view, state.regs[rs2]);
-            if(result == MemoryAccessResult::MISALIGNED)
-                return { .state = newState, .result = ExecutionResult::STORE_MISALIGNED };
-            if(result == MemoryAccessResult::ACCESS_FAULT)
-                return { .state = newState, .result = ExecutionResult::STORE_ACCESS_FAULT };
-
             break;
-        }
 
         // SW
-        case 0b010: {
-            std::optional<MemoryView> fetch = memory.getView(address, 4);
-            if(!fetch)
-                return { .state = newState, .result = ExecutionResult::STORE_ACCESS_FAULT };
+        case 0b010:
+            if(memory.write32(address, state.regs[rs2], state.mode) != MemoryAccessResult::OK)
+                return throwExecutionError(ExecutionResult::STORE_ACCESS_FAULT);
             
-            MemoryView view = *fetch;
-            MemoryPermissions permissions = state.mode == PrivilegeMode::U ? view.userPermissions : view.machinePermissions;
-            if(permissions.write == false)
-                return { .state = newState, .result = ExecutionResult::STORE_ACCESS_FAULT };
-
-            MemoryAccessResult result = memory.write32(view, state.regs[rs2]);            
-            if(result == MemoryAccessResult::MISALIGNED)
-                return { .state = newState, .result = ExecutionResult::STORE_MISALIGNED };
-            if(result == MemoryAccessResult::ACCESS_FAULT)
-                return { .state = newState, .result = ExecutionResult::STORE_ACCESS_FAULT };
-
             break;
-        }
 
         default:
-            return { .state = newState, .result = ExecutionResult::ILLEGAL_INSTRUCTION };
+            return throwIllegalInstruction();
     }
 
     newState.pc += 4;
-
-    return { .state = newState, .result = ExecutionResult::OK };
+    return sucessExecution(newState);
 }

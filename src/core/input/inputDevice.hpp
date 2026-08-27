@@ -17,6 +17,5 @@ public:
       : memory(memory)
     {}
 
-    void setup();
     void push(const InputEvent& event);
 };

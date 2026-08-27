@@ -5,108 +5,171 @@
 #include <vector>
 #include <memory>
 
-// TODO: validate sections
-Memory::Memory(
-    uint32_t size,
-    std::vector<MemorySection> sections
-) : data(size, 0),
-    sections(std::move(sections))
+
+MemoryBuilder::MemoryBuilder(
+    uint32_t size
+) : values(size),
+    permissions(size)
 {}
 
-bool Memory::belongsTo(uint32_t address, MemorySection section, uint32_t bytesRequired)
+void MemoryBuilder::writeRegionPermissions(
+    uint32_t base,
+    uint32_t size,
+    MemoryPermission machine,
+    MemoryPermission user
+)
 {
-    if (address < section.base)
-        return false;
-
-    uint32_t offset = address - section.base;
-    return offset < section.size &&
-           bytesRequired <= section.size - offset;
+    for(uint32_t i = base; i < base + size; i++)
+    {
+        permissions[i] = (
+            static_cast<uint32_t>(machine) << 3
+            | static_cast<uint32_t>(user)
+        );
+    }
 }
 
-std::optional<MemoryView> Memory::getView(uint32_t address, uint32_t bytesRequired)
+std::unique_ptr<Memory> MemoryBuilder::build()
 {
-    for(auto& sec : sections)
+    return std::make_unique<Memory>(
+        std::move(values),
+        std::move(permissions)
+    );
+}
+
+
+Memory::Memory(
+    std::vector<uint8_t> values,
+    std::vector<uint8_t> permissions
+) : values(std::move(values)),
+    permissions(std::move(permissions))
+{}
+
+bool Memory::internalCheckPermission(
+    uint32_t address,
+    std::size_t bytesRequired,
+    PrivilegeMode privilegeMode,
+    MemoryPermission requiredPermission
+)
+{
+    uint32_t requiredPermissionMask = static_cast<uint32_t>(requiredPermission);
+    if(privilegeMode == PrivilegeMode::M)
+        requiredPermissionMask = requiredPermissionMask << 3;
+
+    for(int i = 0; i < bytesRequired; i++)
     {
-        if(belongsTo(address, sec, bytesRequired))
-            return MemoryView(address, sec.machinePermissions, sec.userPermissions);
+        uint8_t cellPermission = permissions[i];
+        if((cellPermission & requiredPermissionMask) == 0)
+            return false;
     }
 
-    return std::nullopt;
+    return true;
 }
 
-uint16_t Memory::make16(uint32_t address)
+template<typename T>
+MemoryReadResult<T> Memory::makeReadResultError(MemoryAccessResult accessResult)
 {
-    return static_cast<uint16_t>(data[address]) |
-        static_cast<uint16_t>(data[address + 1]) << 8;
+    return { .accessResult = accessResult, .value = 0 };
 }
 
-uint32_t Memory::make32(uint32_t address)
+template<typename T>
+MemoryReadResult<T> Memory::makeReadResult(uint32_t address, std::size_t bytesCount)
 {
-    return static_cast<uint32_t>(data[address]) |
-        (static_cast<uint32_t>(data[address + 1]) << 8) |
-        (static_cast<uint32_t>(data[address + 2]) << 16) |
-        (static_cast<uint32_t>(data[address + 3]) << 24);
+    T value = 0;
+    for(uint8_t i = 0; i < bytesCount; i++)
+        value |= static_cast<T>(values[address + i]) << (8 * i);
+
+    return { .accessResult = MemoryAccessResult::OK, .value = value };
 }
 
-MemoryReadResult<uint8_t> Memory::read8(MemoryView view)
+MemoryReadResult<uint8_t> Memory::read8(uint32_t address, PrivilegeMode privilegeMode)
 {
-    return {
-        MemoryAccessResult::OK,
-        data[view.address]
-    };
+    if(address > values.size() - 1)
+        return makeReadResultError<uint8_t>(MemoryAccessResult::ACCESS_FAULT);
+
+    if(!internalCheckPermission(address, sizeof(uint8_t), privilegeMode, MemoryPermission::R))
+        return makeReadResultError<uint8_t>(MemoryAccessResult::ACCESS_FAULT);
+
+    return makeReadResult<uint8_t>(address, sizeof(uint8_t));
 }
 
-MemoryReadResult<uint16_t> Memory::read16(MemoryView view)
+MemoryReadResult<uint16_t> Memory::read16(uint32_t address, PrivilegeMode privilegeMode)
 {
-    return {
-        MemoryAccessResult::OK,
-        make16(view.address)
-    };
+    if(address > values.size() - 2)
+        return makeReadResultError<uint16_t>(MemoryAccessResult::ACCESS_FAULT);
+
+    if(!internalCheckPermission(address, sizeof(uint16_t), privilegeMode, MemoryPermission::R))
+        return makeReadResultError<uint16_t>(MemoryAccessResult::ACCESS_FAULT);
+
+    return makeReadResult<uint16_t>(address, sizeof(uint16_t));
 }
 
-MemoryReadResult<uint32_t> Memory::read32(MemoryView view)
+MemoryReadResult<uint32_t> Memory::read32(uint32_t address, PrivilegeMode privilegeMode)
 {
-    return {
-        MemoryAccessResult::OK,
-        make32(view.address)
-    };
+    if(address > values.size() - 4)
+        return makeReadResultError<uint32_t>(MemoryAccessResult::ACCESS_FAULT);
+
+    if(!internalCheckPermission(address, sizeof(uint32_t), privilegeMode, MemoryPermission::R))
+        return makeReadResultError<uint32_t>(MemoryAccessResult::ACCESS_FAULT);
+
+    return makeReadResult<uint32_t>(address, sizeof(uint32_t));
 }
 
-MemoryAccessResult Memory::write8(MemoryView view, uint8_t value)
+MemoryAccessResult Memory::write8(uint32_t address, uint8_t value, PrivilegeMode privilegeMode)
 {
-    data[view.address] = value;
+    if(address > values.size() - 1)
+        return MemoryAccessResult::ACCESS_FAULT;
+
+    if(!internalCheckPermission(address, sizeof(uint8_t), privilegeMode, MemoryPermission::W))
+        return MemoryAccessResult::ACCESS_FAULT;
+
+    values[address] = value;
     return MemoryAccessResult::OK;
 }
 
-MemoryAccessResult Memory::write16(MemoryView view, uint16_t value)
+MemoryAccessResult Memory::write16(uint32_t address, uint16_t value, PrivilegeMode privilegeMode)
 {
-    data[view.address]      = value;
-    data[view.address]      = value & 0xFF;
-    data[view.address + 1]  = (value >> 8) & 0xFF;
+    if(address > values.size() - 2)
+        return MemoryAccessResult::ACCESS_FAULT;
+
+    if(!internalCheckPermission(address, sizeof(uint16_t), privilegeMode, MemoryPermission::W))
+        return MemoryAccessResult::ACCESS_FAULT;
+
+    values[address]     = value & 0xFF;
+    values[address + 1] = (value >> 8) & 0xFF;
     return MemoryAccessResult::OK;
 }
 
-MemoryAccessResult Memory::write32(MemoryView view, uint32_t value)
+MemoryAccessResult Memory::write32(uint32_t address, uint32_t value, PrivilegeMode privilegeMode)
 {
-    data[view.address]     = value & 0xFF;
-    data[view.address + 1] = (value >> 8) & 0xFF;
-    data[view.address + 2] = (value >> 16) & 0xFF;
-    data[view.address + 3] = (value >> 24) & 0xFF;
+    if(address > values.size() - 4)
+        return MemoryAccessResult::ACCESS_FAULT;
+
+    if(!internalCheckPermission(address, sizeof(uint32_t), privilegeMode, MemoryPermission::W))
+        return MemoryAccessResult::ACCESS_FAULT;
+
+    values[address]     = value & 0xFF;
+    values[address + 1] = (value >> 8) & 0xFF;
+    values[address + 2] = (value >> 16) & 0xFF;
+    values[address + 3] = (value >> 24) & 0xFF;
     return MemoryAccessResult::OK;
 }
 
-MemorySection& Memory::section(MemorySectionId id)
+bool Memory::checkPermission(
+    uint32_t address,
+    std::size_t bytesRequired,
+    PrivilegeMode privilegeMode,
+    MemoryPermission permission
+)
 {
-    for(auto& sec : sections)
-    {
-        if(sec.id == id)
-            return sec;
-    }
-
-    throw std::runtime_error("Invalid section id.");
+    return internalCheckPermission(
+        address,
+        bytesRequired,
+        privilegeMode,
+        permission
+    );
 }
 
 uint32_t* Memory::ptr32(uint32_t address)
 {
-    return reinterpret_cast<uint32_t*>(data.data() + address);
+    return reinterpret_cast<uint32_t*>(values.data() + address);
 }

@@ -1,6 +1,6 @@
 # CMake Auto-Generated
 
-.equ INPUT_MASK,        @INPUT_MASK@
-.equ INPUT_CAUSE,       @INPUT_CAUSE@
-.equ VBLANK_MASK,       @VBLANK_MASK@
-.equ VBLANK_CAUSE,      @VBLANK_CAUSE@
+.equ INPUT_MASK,            @INPUT_MASK@
+.equ INPUT_CAUSE,           @INPUT_CAUSE@
+.equ VBLANK_MASK,           @VBLANK_MASK@
+.equ VBLANK_CAUSE,          @VBLANK_CAUSE@

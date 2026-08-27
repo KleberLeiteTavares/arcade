@@ -47,4 +47,19 @@ public:
     virtual ~Executor() = default;
 
     virtual Execution execute(const ExecutionContext& ctx) = 0;
+
+    Execution throwExecutionError(ExecutionResult result)
+    {
+        return { .state = 0, .result = result };
+    }
+
+    Execution throwIllegalInstruction()
+    {
+        return { .state = 0, .result = ExecutionResult::ILLEGAL_INSTRUCTION };
+    }
+
+    Execution sucessExecution(CPUState state)
+    {
+        return { .state = state, .result = ExecutionResult::OK };
+    }
 };

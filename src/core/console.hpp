@@ -39,6 +39,5 @@ public:
         cpu(std::move(cpu))
     {}
 
-    void setup();
     void loop();
 };

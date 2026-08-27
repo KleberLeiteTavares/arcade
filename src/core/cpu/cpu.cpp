@@ -5,6 +5,7 @@
 #include "core/cpu/csr/csr_constants.hpp"
 #include "core/cpu/decoding/decoder.hpp"
 #include "core/cpu/decoding/executor.hpp"
+#include "core/cpu/privileges.hpp"
 #include "core/memory/memory.hpp"
 
 #include <cstdint>
@@ -29,22 +30,17 @@ void CPU::setPrivilege(PrivilegeMode mode)
 
 std::pair<ExecutionResult, uint32_t> CPU::fetchInstruction()
 {
-    std::optional<MemoryView> fetch = memory.getView(state.pc, 4);
-    if(!fetch)
+    if(state.pc % 4 != 0)
+        return { ExecutionResult::INSTRUCTION_MISALIGNED, -1 };
+
+    MemoryReadResult<uint32_t> fetch = memory.read32(state.pc, state.mode);
+    if(fetch.accessResult != MemoryAccessResult::OK)
         return { ExecutionResult::INSTRUCTION_ACCESS_FAULT, -1 };
 
-    MemoryView view = *fetch;
-    MemoryPermissions permissions = state.mode == PrivilegeMode::U ? view.userPermissions : view.machinePermissions;
-    if(permissions.execute == false)
+    if(!memory.checkPermission(state.pc, sizeof(uint32_t), state.mode, MemoryPermission::X))
         return { ExecutionResult::ILLEGAL_MEMX, -1 };
 
-    MemoryReadResult<uint32_t> instruction = memory.read32(view);
-    if(instruction.accessResult == MemoryAccessResult::OK)
-        return { ExecutionResult::OK, instruction.value };
-    else if(instruction.accessResult == MemoryAccessResult::MISALIGNED)
-        return { ExecutionResult::INSTRUCTION_MISALIGNED, -1 };
-    else // ACCESS_FAULT
-        return { ExecutionResult::INSTRUCTION_ACCESS_FAULT, -1 };
+    return { ExecutionResult::OK, fetch.value };
 }
 
 void CPU::ensureRegZero()
@@ -60,6 +56,7 @@ void CPU::raiseInterrupt(uint32_t mask)
 void CPU::takeInterrupt(uint32_t mcause)
 {
     state.mode = PrivilegeMode::M;
+    state.waitingForInterrupt = false;
 
     csr.enterTrap(
         state.pc,
@@ -114,11 +111,15 @@ uint32_t CPU::exceptionCause(ExecutionResult result)
 
 void CPU::takeException(ExecutionResult exception, uint32_t value)
 {
+    uint32_t cause = exceptionCause(exception);
+
+    std::cout << "A exception was taken - cause = " << cause << std::endl;
+
     state.mode = PrivilegeMode::M;
 
     csr.enterTrap(
         state.pc,
-        exceptionCause(exception),
+        cause,
         value
     );
 
@@ -130,10 +131,9 @@ void CPU::step()
     if(state.halted)
         return;
 
-    // Interrupts
+    // Interruption
     uint32_t mcause = csr.pendingInterrupt();
     bool hasInterrupt = mcause != 0;
-
     if(state.waitingForInterrupt && !hasInterrupt)
         return;
 

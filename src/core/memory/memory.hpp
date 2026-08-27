@@ -1,16 +1,19 @@
 #pragma once
 
+#include "core/cpu/privileges.hpp"
+
 #include <optional>
 #include <cstdint>
 #include <vector>
 #include <memory>
 
+
 enum class MemoryAccessResult
 {
     OK,
-    ACCESS_FAULT,
-    MISALIGNED
+    ACCESS_FAULT
 };
+
 
 template<typename T>
 struct MemoryReadResult
@@ -19,88 +22,81 @@ struct MemoryReadResult
     T value;
 };
 
-enum class MemorySectionId : std::size_t
+
+enum class MemoryPermission
 {
-    FIRMWARE,
-    INPUT,
-    FRAMEBUFFER,
-    RAM,
-    ROM,
-    INPUT_DEVICE
+    None    = 0,
+    R       = 1,
+    W       = 1 << 1,
+    X       = 1 << 2,
+    RW      = R | W,
+    RWX     = R | W | X,
+    RX      = R | X
 };
 
-struct MemoryPermissions
-{
-    bool read;
-    bool write;
-    bool execute;
-};
-
-struct MemorySection
-{
-    uint32_t base;
-    uint32_t size;
-
-    MemorySectionId id;
-
-    MemoryPermissions machinePermissions;
-    MemoryPermissions userPermissions;
-};
-
-struct MemoryView
-{
-private:
-    friend class Memory;
-
-    MemoryView(
-        uint32_t address,
-        MemoryPermissions machine,
-        MemoryPermissions user
-    ) : address(address),
-        machinePermissions(machine),
-        userPermissions(user)
-    {}
-
-public:
-    const uint32_t address;
-    const MemoryPermissions machinePermissions;
-    const MemoryPermissions userPermissions;
-};
 
 class Memory
 {
 private:
-    std::vector<uint8_t> data;
-    std::vector<MemorySection> sections;
+    std::vector<uint8_t> values;
+    std::vector<uint8_t> permissions;
 
-    bool belongsTo(
+    bool internalCheckPermission(
         uint32_t address,
-        MemorySection section,
-        uint32_t bytesRequired
+        std::size_t bytesRequired,
+        PrivilegeMode privilegeMode,
+        MemoryPermission requiredPermission
     );
 
-    uint16_t make16(uint32_t address);
-    uint32_t make32(uint32_t address);
+    template<typename T>
+    MemoryReadResult<T> makeReadResultError(MemoryAccessResult accessResult);
+
+    template<typename T>
+    MemoryReadResult<T> makeReadResult(
+        uint32_t address,
+        std::size_t bytesCount
+    );
 
 public:
     explicit Memory(
-        uint32_t size,
-        std::vector<MemorySection> sections
+        std::vector<uint8_t> values,
+        std::vector<uint8_t> permissions
     );
 
-    std::optional<MemoryView> getView(uint32_t address, uint32_t bytesRequired);
+    MemoryReadResult<uint8_t>  read8(uint32_t address, PrivilegeMode privilegeMode);
+    MemoryReadResult<uint16_t> read16(uint32_t address, PrivilegeMode privilegeMode);
+    MemoryReadResult<uint32_t> read32(uint32_t address, PrivilegeMode privilegeMode);
 
-    MemoryReadResult<uint8_t>  read8(MemoryView view);
-    MemoryReadResult<uint16_t> read16(MemoryView view);
-    MemoryReadResult<uint32_t> read32(MemoryView view);
+    MemoryAccessResult write8(uint32_t address, uint8_t value, PrivilegeMode privilegeMode);
+    MemoryAccessResult write16(uint32_t address, uint16_t value, PrivilegeMode privilegeMode);
+    MemoryAccessResult write32(uint32_t address, uint32_t value, PrivilegeMode privilegeMode);
 
-    MemoryAccessResult write8(MemoryView view, uint8_t value);
-    MemoryAccessResult write16(MemoryView view, uint16_t value);
-    MemoryAccessResult write32(MemoryView view, uint32_t value);
-
-    MemorySection& section(MemorySectionId id);
+    bool checkPermission(
+        uint32_t address,
+        std::size_t bytesRequired,
+        PrivilegeMode privilegeMode,
+        MemoryPermission permission
+    );
 
     uint32_t* ptr32(uint32_t address);
+};
 
-    void dump();
+
+class MemoryBuilder
+{
+private:
+    std::vector<uint8_t> values;
+    std::vector<uint8_t> permissions;
+
+public:
+    explicit MemoryBuilder(uint32_t size);
+
+    void writeRegionPermissions(
+        uint32_t base,
+        uint32_t size,
+        MemoryPermission machine,
+        MemoryPermission user
+    );
+
+    std::unique_ptr<Memory> build();
 };

@@ -9,10 +9,6 @@
 #include "core/display/display.hpp"
 #include "core/memory/memory.hpp"
 
-void Console::setup()
-{
-    input->setup();
-}
 
 void Console::processInputs()
 {
@@ -29,14 +25,14 @@ void Console::processInputs()
 
 void Console::processInstructions()
 {
-    for(int i = 0; i < Config::CPU::INSTRUCTIONS_PER_FRAME; i++)
+    for(int i = 0; i < Config::CPU::INSTRUCTIONS_PER_FRAME - 1; i++)
         cpu->step();
 }
 
 void Console::processVblank()
 {
-    cpu->raiseInterrupt(Interrupt::VBLANK.mask);
     display->present();
+    cpu->raiseInterrupt(Interrupt::VBLANK.mask);
 }
 
 void Console::loop()

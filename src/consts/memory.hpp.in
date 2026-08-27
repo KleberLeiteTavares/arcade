@@ -13,6 +13,7 @@ namespace Config::Memory
     constexpr uint32_t INPUT_DEVICE_SIZE    = @INPUT_DEVICE_SIZE@;
     constexpr uint32_t FRAMEBUFFER_SIZE     = @FRAMEBUFFER_SIZE@;
     constexpr uint32_t MEMORY_SIZE          = @MEMORY_SIZE@;
+    constexpr uint32_t SYSTEM_SIZE          = @SYSTEM_START@;
 
     constexpr uint32_t FIRMWARE_START       = @FIRMWARE_START@;
     constexpr uint32_t FIRMWARE_END         = @FIRMWARE_END@;
@@ -26,4 +27,6 @@ namespace Config::Memory
     constexpr uint32_t INPUT_DEVICE_END     = @INPUT_DEVICE_END@;
     constexpr uint32_t FRAMEBUFFER_START    = @FRAMEBUFFER_START@;
     constexpr uint32_t FRAMEBUFFER_END      = @FRAMEBUFFER_END@;
+    constexpr uint32_t SYSTEM_START         = @SYSTEM_START@;
+    constexpr uint32_t SYSTEM_END           = @SYSTEM_END@;
 }

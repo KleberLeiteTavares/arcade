@@ -1,130 +1,228 @@
 .include "consts/memory.inc"
+.include "consts/gamepad.inc"
 .include "consts/framebuffer.inc"
+
+.equ pad_size_width,        10
+.equ pad_size_height,       40
+.equ pad_speed,             3
+.equ pad_dist_from_side,    20
+.equ pad_data_position,     0
+.equ pad_default_position,  100
+
+.equ p1_data_position,      0
+.equ p2_data_position,      4
+
+.equ players_data_position,  RAM_START
 
 .global _start
 .text
 _start:
-wait_for_any_key:
-    li t0, INPUT_START
-    lbu t0, 0(t0)
-    bnez t0, start_game
-    j wait_for_any_key
-    
-start_game:
+    li t0, players_data_position
+
+    li t1, pad_default_position
+    sh t1, p1_data_position(t0)
+    sh t1, p2_data_position(t0)
+
     addi sp, sp, -16
     sw ra, 0(sp)
 
-    li a0, 5
-    li a1, 251
-    li a2, 7
-    li a3, 221
-    li a4, 0xFFFFFF
+    call game_loop
 
-    call draw_line
-loop:
+    lw ra, 0(sp)
+    addi sp, sp, 16
+
+    ret
+
+
+game_loop:
+    addi sp, sp, -16
+    sw ra, 0(sp)
+
+    call clear_framebuffer
+
+    li a0, players_data_position
+    li a1, INPUT_START
+    call move_pad
+
+    li a0, players_data_position
+    call draw_pad
+
+    lw ra, 0(sp)
+    addi sp, sp, 16
+
+    li t0, SYSTEM_START
+
+wait_for_vblank:
+    lb t1, 0(t0)
+    li t2, 1 # vblank
+    beq t1, t2, game_loop
     wfi
-    j loop
+    j wait_for_vblank
 
-# params:
-#   a0 = x0
-#   a1 = x1
-#   a2 = y0
-#   a3 = y1
-#   a4 = color
-draw_line:
-    addi sp, sp, -48
-    sw s0, 0(sp)
-    sw s1, 4(sp)
-    sw s2, 8(sp)
-    sw s3, 12(sp)
-    sw s4, 16(sp)
-    sw s5, 20(sp)
-    sw s6, 24(sp)
-    sw s7, 28(sp)
-    sw s8, 32(sp)
-    sw s9, 36(sp)
-    sw ra, 40(sp)
+
+clear_framebuffer:
+    li t0, FRAMEBUFFER_START
+    li t1, FRAMEBUFFER_END
+
+clear_framebuffer_loop:
+    beq t0, t1, clear_framebuffer_end
+    sw zero, 0(t0)
+    addi t0, t0, 4
+    j clear_framebuffer_loop
+
+clear_framebuffer_end:
+    ret
+
+
+# a0: player_data_address
+# a1: player_gamepad_address
+move_pad:
+    # t0 = pad_y
+    lh t0, pad_data_position(a0)
+
+    # t1 = p1_inputs
+    lbu t1, 0(a1)
+
+    # t2 = p1_up
+    li t6, GAMEPAD_UP
+    li t5, 1
+    sll t5, t5, t6
+    and t2, t1, t5
+    
+    beqz t2, move_pad_test_gamepad_down
+
+    # goes up
+    addi t0, t0, -pad_speed 
+
+move_pad_test_gamepad_down:
+    # t2 = p1_down
+    li t6, GAMEPAD_DOWN
+    li t5, 1
+    sll t5, t5, t6
+    and t2, t1, t5
+
+    beqz t2, move_pad_clamp_pad_position
+
+    # goes p1_down
+    addi t0, t0, pad_speed
+
+move_pad_clamp_pad_position:
+    bgez t0, move_pad_clamp_up
+
+    # clamp down
+    li t0, 0
+
+    j move_pad_save_position
+
+move_pad_clamp_up:
+    li t5, FRAMEBUFFER_HEIGHT
+    li t2, pad_size_height
+    sub t5, t5, t2
+    blt t0, t5, move_pad_save_position
+
+    # clamp up
+    mv t0, t5
+
+move_pad_save_position:
+    sh t0, pad_data_position(a0)
+
+    ret
+
+
+# a0: pad address
+draw_pad:
+    addi sp, sp, -16
+    sw ra, 0(sp)
+
+    lhu a1, pad_data_position(a0)
+    li a0, pad_dist_from_side
+    li a2, pad_size_width
+    li a3, pad_size_height
+    call draw_rect
+
+    lw ra, 0(sp)
+    addi sp, sp, 16
+
+    ret
+
+
+# a0: x
+# a1: y
+# a2: w
+# a3: h
+draw_rect:
+    addi sp, sp, -32
+    sw ra, 0(sp)
+    sw s0, 4(sp)
+    sw s1, 8(sp)
+    sw s2, 12(sp)
+    sw s3, 16(sp)
+    sw s4, 20(sp)
+    sw s5, 24(sp)
+    sw s6, 28(sp)
 
     mv s0, a0
     mv s1, a1
     mv s2, a2
     mv s3, a3
-    mv s9, a4
 
-    # s4 = dx
-    sub t0, s1, s0
-    srai t3, t0, 31
-    xor  t2, t0, t3
-    sub  s4, t2, t3
+    # i = 0
+    li s4, 0
 
-    # s5 = sx
-    slt t0, s0, s1
-    slli t0, t0, 1
-    addi s5, t0, -1
+    # j = 0
+    li s5, 0
 
-    # s6 = dy
-    sub  t0, s3, s2
-    srai t3, t0, 31
-    xor  t2, t0, t3
-    sub  t2, t2, t3
-    neg  s6, t2
-    # s7 = sy
-    slt t0, s2, s3
-    slli t0, t0, 1
-    addi s7, t0, -1
+draw_rect_loop_y:
+    beq s5, s3, draw_rect_end
 
-    # s8 = err
-    add s8, s4, s6
+    # s6 = FRAMEBUFFER_START + 4 * (y + j) * FRAMEBUFFER_WIDTH
+    add a0, s1, s5
+    li a1, FRAMEBUFFER_WIDTH
+    call mul
+    slli s6, a0, 2
+    li t0, FRAMEBUFFER_START
+    add s6, s6, t0
 
-draw_line_while:
-    # draw_pixel
-    li a0, FRAMEBUFFER_WIDTH
-    mv a1, s2
-    jal mul
-    add t0, a0, s0
+draw_rect_loop_x:
+    beq s4, s2, draw_rect_loop_x_end
+
+    # t0 = x + i
+    add t0, s0, s4
     slli t0, t0, 2
-    li t1, FRAMEBUFFER_START
-    add t0, t0, t1              # t0 = (y_0 * FB_WIDTH + x_0) * 4 + FB_START
-    sw s9, 0(t0)
     
-    xor t0, s0, s1
-    xor t1, s2, s3
-    or t0, t0, t1
-    beqz t0, draw_line_while_end
+    # t2 = 4 * (x + i)
+    #       + FRAMEBUFFER_START
+    #       + 4 * (y + j) * FRAMEBUFFER_WIDTH
+    add t3, s6, t0
 
-    # e2
-    slli t0, s8, 1
+    # t4 = white
+    li t4, 0xFFFFFFFF
+    sw t4, 0(t3)
 
-    blt t0, s6, draw_line_skip_x
-    
-    add s8, s8, s6
-    add s0, s0, s5
-draw_line_skip_x:
-    blt s4, t0, draw_line_skip_y
-    add s8, s8, s4
-    add s2, s2, s7
-draw_line_skip_y:
-    j draw_line_while
-draw_line_while_end:
-    lw s0, 0(sp)
-    lw s1, 4(sp)
-    lw s2, 8(sp)
-    lw s3, 12(sp)
-    lw s4, 16(sp)
-    lw s5, 20(sp)
-    lw s6, 24(sp)
-    lw s7, 28(sp)
-    lw s8, 32(sp)
-    lw s9, 36(sp)
-    lw ra, 40(sp)
-    addi sp, sp, 48
+    addi s4, s4, 1
+    j draw_rect_loop_x
+
+draw_rect_loop_x_end:
+    addi s5, s5, 1
+    li s4, 0
+    j draw_rect_loop_y
+
+draw_rect_end:
+    lw ra, 0(sp)
+    lw s0, 4(sp)
+    lw s1, 8(sp)
+    lw s2, 12(sp)
+    lw s3, 16(sp)
+    lw s4, 20(sp)
+    lw s5, 24(sp)
+    lw s6, 28(sp)
+    addi sp, sp, 32
+
     ret
 
-# params:
-#   a0 = x
-#   a1 = y
-# ret:
-#   a0 = x * y
+# a0: x
+# a1: y
+# a0: x * y
 mul:
     # t0 = bsign(x)
     srli t0, a0, 31
